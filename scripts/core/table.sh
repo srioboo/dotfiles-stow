@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-# Original from https://github.com/gdbtek/linux-cookbooks/blob/master/libraries/util.bash
+# Adapted from https://github.com/gdbtek/linux-cookbooks/blob/main/libraries/util.bash
+# Copyright (c) 2015 Nam Nguyen, MIT License
+# https://github.com/gdbtek/linux-cookbooks/blob/main/LICENSE
 
 function removeEmptyLines() {
   local -r content="${1}"
