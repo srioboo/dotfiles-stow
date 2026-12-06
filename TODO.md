@@ -50,28 +50,28 @@ tenía callers reales. Borrados los tres ficheros.
 del repo es útil, solo que había que reimplementarlo bien en vez de mantener
 el vestigio roto.
 
-## 3. [ ] Bug real en `short_pwd`: shebang incorrecto en la versión "canónica"
+## 3. [x] Bug real en `short_pwd`: shebang incorrecto en la versión "canónica"
 
 **Dónde**: `scripts/filesystem/short_pwd` (la que de verdad se invoca) y
-`scripts/core/short_pwd` (duplicado).
+`scripts/core/short_pwd` (duplicado, ya borrado), más `scripts/core/documentation.sh`.
 
-**Corrección sobre el análisis anterior**: en la revisión previa se dio por
-bueno `scripts/filesystem/short_pwd` como la versión "canónica y correcta" a
-mantener. Verificado ahora ejecutándolo: **está roto**. Su shebang dice
-`#!/usr/bin/env bash`, pero el cuerpo usa sintaxis de expansión de parámetros
-exclusiva de zsh (`${(j:/:)...}`, `${(M)...}`, `${(s:/:)...}`, `${(D)PWD:h}`).
-Ejecutado tal cual (`bash scripts/filesystem/short_pwd`) falla con
-`bad substitution`. `scripts/core/short_pwd`, en cambio, sí declara
-`#!/usr/bin/env zsh` y ejecuta correctamente — es el duplicado el que
-funciona, no el "canónico".
+**Resuelto**: `scripts/filesystem/short_pwd` tenía shebang
+`#!/usr/bin/env bash` pero el cuerpo usa sintaxis de expansión de parámetros
+exclusiva de zsh (`${(j:/:)...}`, `${(M)...}`, `${(s:/:)...}`, `${(D)PWD:h}`),
+así que fallaba con `bad substitution` al ejecutarlo tal cual. Se cambió el
+shebang a `#!/usr/bin/env zsh` y se borró el duplicado `scripts/core/short_pwd`.
 
-**Qué hacer**: unificar en un único script sin duplicar:
-- Cambiar el shebang de `scripts/filesystem/short_pwd` a
-  `#!/usr/bin/env zsh` (para que funcione tal cual se invoca) **o** reescribir
-  la lógica en bash puro si se quiere evitar la dependencia de zsh.
-- Una vez `scripts/filesystem/short_pwd` funcione de verdad, borrar el
-  duplicado `scripts/core/short_pwd` (no debería vivir en `core/`, que es
-  para librerías sourceadas, no ejecutables).
+**Hallazgo adicional durante la verificación**: al cambiar a shebang zsh,
+`--help`/`--version` dejaban de funcionar (`docs::parse` no imprimía nada).
+Causa: zsh, a diferencia de bash, resetea `$0` al **nombre de la función**
+mientras se ejecuta dentro de una función (opción `FUNCTION_ARGZERO`), y
+`docs::parse`/`docs::_resolve_script_path` en `scripts/core/documentation.sh`
+asumían que `$0` siempre es la ruta del script (comportamiento de bash).
+Arreglado usando `${ZSH_ARGZERO:-$0}` (variable estable de zsh que no cambia
+dentro de funciones) en vez de `$0` directo — no afecta a bash, donde
+`ZSH_ARGZERO` no existe y cae al `$0` de siempre. Verificado que `--help`/
+`--version` siguen funcionando igual bajo bash (`uuid_code`, `ip`) y ahora
+también bajo zsh (`short_pwd`).
 
 ## 4. [ ] Nota de atribución/licencia en `table.sh`
 
