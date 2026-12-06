@@ -89,26 +89,36 @@ importa de cara a distribución del repo.
 normalmente viene preinstalado, pero no está 100% garantizado en imágenes
 mínimas. Sin acción necesaria salvo que se detecte un entorno donde falte.
 
-## 5. [ ] Instalar lazygit en Linux (sin paquete apt)
+## 5. [x] Instalar lazygit en Linux (sin paquete apt)
 
 **Origen**: heredada de `TODO.md`.
 
-**Problema**: no hay paquete `lazygit` en los repos apt estándar. Hay que
-usar un método alternativo (binario oficial desde GitHub releases, snap,
-etc.) e integrarlo en `scripts/package/` o en el bootstrap de Linux.
+**Resuelto**: `brew install lazygit` (macOS) y `pacman -S lazygit` (Omarchy)
+cubren los SO que realmente se usan — decisión explícita de **no** implementar
+un fallback de binario de GitHub Releases para Debian/Ubuntu puro (no usado
+hoy), para no mantener código sin un entorno real donde probarlo. Creado
+`scripts/package/install_lazygit`: comprueba si ya está instalado, usa
+`brew` o `pacman` según cuál exista, y si no hay ninguno de los dos hace
+`die` con instrucciones de instalación manual
+(https://github.com/jesseduffield/lazygit#installation). Verificado el
+camino de "ya instalado" y el camino de "sin gestor nativo" (sin ejecutar
+una instalación real).
 
 **Nota**: la configuración ya existe en `shared/lazygit/.config/lazygit/config.yml`
-y se symlinkea vía `stow.sh` — solo falta la instalación del binario en Linux.
+y se symlinkea vía `stow.sh` — solo faltaba la instalación del binario.
 
-## 6. [ ] Instalar yazi en Linux (sin paquete apt)
+## 6. [x] Instalar yazi en Linux (sin paquete apt)
 
 **Origen**: heredada de `TODO.md`.
 
-**Problema**: mismo caso que lazygit — no hay paquete apt estándar, hace
-falta método alternativo de instalación.
+**Resuelto**: mismo enfoque y misma decisión que la tarea 5. Creado
+`scripts/package/install_yazi` con la misma lógica (`brew`/`pacman`/`die`
+con enlace a https://github.com/sxyazi/yazi#installation). Verificado en
+real el camino de "ya instalado" (yazi ya estaba instalado en esta
+máquina) y el camino de "sin gestor nativo" simulado.
 
 **Nota**: la configuración ya existe en `shared/yazi/.config/yazi/yazi.toml`
-y se symlinkea vía `stow.sh` — solo falta la instalación del binario en Linux.
+y se symlinkea vía `stow.sh` — solo faltaba la instalación del binario.
 
 ## 7. [x] Revisar symlinks de configs pendientes (nvim, kitty, lazygit, waybar, yazi)
 
