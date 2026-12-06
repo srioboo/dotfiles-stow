@@ -142,21 +142,27 @@ fuera del árbol de dotfiles de usuario. `sway` (gestor de ventanas) y
 `waybar` (barra de estado para Wayland) quedaron completamente superados
 por esa migración — no hace falta crear paquetes de stow para ellos.
 
-## 8. [ ] Borrar recipes de `scripts/package/` que quedaron sin caller
+## 8. [x] Borrar recipes de `scripts/package/` que quedaron sin caller
 
 **Dónde**: `scripts/package/recipes/_registry.sh`, `scripts/package/recipes/cargo.sh`,
 `scripts/package/recipes/git-delta.sh`, y las funciones `registry::install`/
 `registry::is_installed`.
 
-**Origen**: derivada de la tarea 1 — al simplificar `script::depends_on` para
-que ya no dependa del registry, estos archivos se quedan sin ningún caller
-real (mismo patrón que `docpars.sh`, ya eliminado).
+**Resuelto**: el único caller real que quedaba era `scripts/package/add`
+(nada más en el repo lo invoca a él tampoco, pero es un script de entrada
+de uso directo, igual que `uninstall`/`export`/`import`, así que se mantiene
+funcional). Se simplificó `add` para que ya no dependa del registry:
+- Quitado `source ".../recipes/_registry.sh"`.
+- Quitado el `--skip-recipe` y las llamadas a `registry::install`/`registry::is_installed`.
+- Se queda solo con el bucle que prueba los gestores de paquetes nativos
+  según el SO (`apt dnf yum brew pacman cargo` en Linux, `brew mas ports cargo`
+  en macOS), que ya era autocontenido y no dependía de `$DOTFILES/bin/dot`.
 
-**Verificar antes de borrar**: confirmar con `grep -rln "registry::install\|registry::is_installed\|cargo::\|git-delta::"`
-que nada más los usa (p.ej. `scripts/package/add`, que sí invoca
-`registry::install`/`registry::is_installed` — decidir si ese flujo de
-instalación de paquetes se mantiene con otro mecanismo o se retira junto con
-el resto, ya que depende igualmente de `$DOTFILES/bin/dot`, inexistente).
+Con eso, `_registry.sh`, `recipes/cargo.sh` y `recipes/git-delta.sh` se
+quedaron sin ningún caller real — confirmado con grep y borrados. Probado
+`add --help`, el camino de "ya instalado" (real, con `git`) y el camino de
+"no se pudo instalar" (con un nombre de paquete inexistente, sin riesgo de
+instalar nada real).
 
 ## 9. [ ] Crear script de inventariado de scripts
 
