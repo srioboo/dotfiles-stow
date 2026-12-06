@@ -1,9 +1,136 @@
-# TODO
+# TAREAS
 
-- [x] install kitty
-- [ ] install lazygit - no apt
-- [ ] install yazi - no apt
-- [x] install waybar
-- [x] install sway
-- [ ] ln config nvim, kitty, lazygit, waybar, yazi
+Lista de tareas pendientes del repo, ordenadas por prioridad — abordar de
+arriba a abajo. Incluye la auditoría de dependencias de terceros en
+`scripts/core/` (sesión 2026-12-06) y las tareas heredadas del antiguo
+`TODO.md`.
 
+## 1. [ ] Arreglar o retirar `script::depends_on`
+
+**Dónde**: `scripts/core/script.sh`
+
+**Problema**: `script::depends_on` llama a `"$DOTFILES/bin/dot" package add "$non_existing_command"`,
+pero **ese binario `dot` no existe en ningún sitio de este repo** (es vestigio
+del framework "dotly" original; `dotfiles-stow` no lo implementa).
+
+**Impacto real, no solo teórico**: `scripts/mac/defaults` invoca
+`script::depends_on git-delta` en la rama `view_changed`. Si `delta` no está
+instalado, el script intenta ejecutar un `dot` inexistente y falla.
+
+**Opciones**:
+- Simplificar `script::depends_on` para que solo compruebe
+  `platform::command_exists` y avise de instalar manualmente (eliminando la
+  dependencia de `scripts/package/recipes/_registry.sh`, `cargo.sh`,
+  `git-delta.sh`).
+- O implementar un wrapper real de instalación si se quiere mantener la
+  auto-instalación.
+
+## 2. [ ] Borrar `dot.sh`, `dotly.sh`, `dotfiles.sh` de `scripts/core`
+
+**Dónde**: `scripts/core/dot.sh`, `scripts/core/dotly.sh`, `scripts/core/dotfiles.sh`
+
+**Problema**: código muerto. No están en la lista de `_main.sh` (nunca se
+sourcean) y referencian directorios que no existen en esta estructura
+(`dotfiles_template`, `installer`, `restorer`, `bin/`, `shell/` en la raíz).
+`dotly.sh` y `dotfiles.sh` son además casi idénticos entre sí — vestigios del
+framework "dotly" original.
+
+**Verificar antes de borrar**: confirmar con `grep -rln` que ninguna función
+(`dot::list_contexts`, `dot::list_context_scripts`, `dot::list_scripts`,
+`dot::list_scripts_path`, `dotly::list_bash_files`,
+`dotfiles::list_bash_files`) se usa en otro script activo del repo.
+
+## 3. [ ] Bug real en `short_pwd`: shebang incorrecto en la versión "canónica"
+
+**Dónde**: `scripts/filesystem/short_pwd` (la que de verdad se invoca) y
+`scripts/core/short_pwd` (duplicado).
+
+**Corrección sobre el análisis anterior**: en la revisión previa se dio por
+bueno `scripts/filesystem/short_pwd` como la versión "canónica y correcta" a
+mantener. Verificado ahora ejecutándolo: **está roto**. Su shebang dice
+`#!/usr/bin/env bash`, pero el cuerpo usa sintaxis de expansión de parámetros
+exclusiva de zsh (`${(j:/:)...}`, `${(M)...}`, `${(s:/:)...}`, `${(D)PWD:h}`).
+Ejecutado tal cual (`bash scripts/filesystem/short_pwd`) falla con
+`bad substitution`. `scripts/core/short_pwd`, en cambio, sí declara
+`#!/usr/bin/env zsh` y ejecuta correctamente — es el duplicado el que
+funciona, no el "canónico".
+
+**Qué hacer**: unificar en un único script sin duplicar:
+- Cambiar el shebang de `scripts/filesystem/short_pwd` a
+  `#!/usr/bin/env zsh` (para que funcione tal cual se invoca) **o** reescribir
+  la lógica en bash puro si se quiere evitar la dependencia de zsh.
+- Una vez `scripts/filesystem/short_pwd` funcione de verdad, borrar el
+  duplicado `scripts/core/short_pwd` (no debería vivir en `core/`, que es
+  para librerías sourceadas, no ejecutables).
+
+## 4. [ ] Nota de atribución/licencia en `table.sh`
+
+**Dónde**: `scripts/core/table.sh`
+
+**Problema**: contiene código vendorizado de un repo de terceros
+(`https://github.com/gdbtek/linux-cookbooks/blob/master/libraries/util.bash`,
+ya referenciado en un comentario) sin indicar la licencia de origen. Sí está
+en uso (`scripts/github/top_stargazers` llama a `table::print`), así que no
+es candidato a borrado — solo falta aclarar la procedencia/licencia si
+importa de cara a distribución del repo.
+
+**Nota menor relacionada**: `table::print` también depende del comando
+`column` (de `util-linux` en Linux / `bsdutils` en macOS). Riesgo bajo —
+normalmente viene preinstalado, pero no está 100% garantizado en imágenes
+mínimas. Sin acción necesaria salvo que se detecte un entorno donde falte.
+
+## 5. [ ] Instalar lazygit en Linux (sin paquete apt)
+
+**Origen**: heredada de `TODO.md`.
+
+**Problema**: no hay paquete `lazygit` en los repos apt estándar. Hay que
+usar un método alternativo (binario oficial desde GitHub releases, snap,
+etc.) e integrarlo en `scripts/package/` o en el bootstrap de Linux.
+
+**Nota**: la configuración ya existe en `shared/lazygit/.config/lazygit/config.yml`
+y se symlinkea vía `stow.sh` — solo falta la instalación del binario en Linux.
+
+## 6. [ ] Instalar yazi en Linux (sin paquete apt)
+
+**Origen**: heredada de `TODO.md`.
+
+**Problema**: mismo caso que lazygit — no hay paquete apt estándar, hace
+falta método alternativo de instalación.
+
+**Nota**: la configuración ya existe en `shared/yazi/.config/yazi/yazi.toml`
+y se symlinkea vía `stow.sh` — solo falta la instalación del binario en Linux.
+
+## 7. [ ] Revisar symlinks de configs pendientes (nvim, kitty, lazygit, waybar, yazi)
+
+**Origen**: heredada de `TODO.md` ("ln config nvim, kitty, lazygit, waybar, yazi").
+
+**Estado actual**: `kitty`, `lazygit` y `yazi` ya tienen paquete en `shared/`
+y se symlinkean con `./scripts/stow.sh` — revisar si `nvim` también está
+cubierto. **`waybar` y `sway` no existen como paquetes en el repo** — parece
+que el setup migró a Hyprland (`linux/hypr/`), así que este punto para
+waybar/sway probablemente esté obsoleto; confirmar y, si es así, descartarlo.
+
+---
+
+## Completadas (heredadas de `TODO.md`)
+
+- [x] Instalar kitty
+- [x] Instalar waybar *(nota: parece superado por la migración a Hyprland — ver tarea 7)*
+- [x] Instalar sway *(nota: idem)*
+
+---
+
+## Contexto de la auditoría (para referencia)
+
+Ya resuelto en commits previos (`b359ad3`, `0aaa560`, `2dee208`, `1fae7dc`, `4d31ddd`):
+- Eliminada la dependencia externa `docpars` (binario Rust no usado por
+  ningún script activo; `documentation.sh` ya cubre esa funcionalidad en
+  bash puro).
+- Corregidos shebangs rotos (`#!/bin/user/env bash` → `#!/usr/bin/env bash`)
+  en `args.sh`, `collections.sh`, `self/utils/install.sh`, `self/utils/update.sh`.
+- `clipboard.sh` y `notify.sh` integrados en `_main.sh` con fallback
+  multiplataforma (`pbcopy`/`wl-copy`/`xclip`/`xsel`, `osascript`/`notify-send`)
+  y manejo de error si falta el binario — correcto tal cual está, solo
+  recordar que en Linux mínimo esas herramientas no vienen preinstaladas.
+- `git.sh` depende del binario `git` — riesgo bajo, asumible en un repo de
+  dotfiles de desarrollo, sin acción necesaria.
