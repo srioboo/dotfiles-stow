@@ -110,15 +110,27 @@ falta método alternativo de instalación.
 **Nota**: la configuración ya existe en `shared/yazi/.config/yazi/yazi.toml`
 y se symlinkea vía `stow.sh` — solo falta la instalación del binario en Linux.
 
-## 7. [ ] Revisar symlinks de configs pendientes (nvim, kitty, lazygit, waybar, yazi)
+## 7. [x] Revisar symlinks de configs pendientes (nvim, kitty, lazygit, waybar, yazi)
 
 **Origen**: heredada de `TODO.md` ("ln config nvim, kitty, lazygit, waybar, yazi").
 
-**Estado actual**: `kitty`, `lazygit` y `yazi` ya tienen paquete en `shared/`
-y se symlinkean con `./scripts/stow.sh` — revisar si `nvim` también está
-cubierto. **`waybar` y `sway` no existen como paquetes en el repo** — parece
-que el setup migró a Hyprland (`linux/hypr/`), así que este punto para
-waybar/sway probablemente esté obsoleto; confirmar y, si es así, descartarlo.
+**Resuelto**: `nvim`, `kitty`, `lazygit` y `yazi` ya tienen paquete en
+`shared/` (`shared/{nvim,kitty,lazygit,yazi}/.config/...`, mirror correcto
+de `$HOME`). `scripts/stow.sh` no lista paquetes explícitamente — recorre
+todos los subdirectorios de `shared/` (y de `linux/`/`macos/` según el SO) y
+los stowea uno a uno, así que los cuatro ya quedan cubiertos sin tocar nada.
+Verificado con `stow --simulate` sin conflictos para los cuatro.
+
+`waybar` y `sway` **no existen como paquetes en ningún sitio** (`shared/`,
+`linux/`, `macos/`) y **confirmado que es correcto, no un olvido**:
+`linux/hypr/.config/hypr/hyprland.lua` carga
+`require("default.hypr.omarchy")` y `dofile(.../omarchy/default/hypr/bootstrap.lua)`
+— el escritorio Linux de este repo usa Hyprland vía el framework
+**Omarchy**, que instala y gestiona su propia barra de estado (su propio
+`waybar`) como parte de sus defaults de sistema en `/usr/share/omarchy/`,
+fuera del árbol de dotfiles de usuario. `sway` (gestor de ventanas) y
+`waybar` (barra de estado para Wayland) quedaron completamente superados
+por esa migración — no hace falta crear paquetes de stow para ellos.
 
 ## 8. [ ] Borrar recipes de `scripts/package/` que quedaron sin caller
 
@@ -157,8 +169,8 @@ inexistentes ni de ningún dispatcher `dot`.
 ## Completadas (heredadas de `TODO.md`)
 
 - [x] Instalar kitty
-- [x] Instalar waybar *(nota: parece superado por la migración a Hyprland — ver tarea 7)*
-- [x] Instalar sway *(nota: idem)*
+- [x] Instalar waybar *(confirmado obsoleto: superado por la migración a Hyprland/Omarchy — ver tarea 7)*
+- [x] Instalar sway *(idem)*
 
 ---
 
