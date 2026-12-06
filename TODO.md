@@ -73,16 +73,20 @@ dentro de funciones) en vez de `$0` directo — no afecta a bash, donde
 `--version` siguen funcionando igual bajo bash (`uuid_code`, `ip`) y ahora
 también bajo zsh (`short_pwd`).
 
-## 4. [ ] Nota de atribución/licencia en `table.sh`
+## 4. [x] Nota de atribución/licencia en `table.sh`
 
 **Dónde**: `scripts/core/table.sh`
 
-**Problema**: contiene código vendorizado de un repo de terceros
-(`https://github.com/gdbtek/linux-cookbooks/blob/master/libraries/util.bash`,
-ya referenciado en un comentario) sin indicar la licencia de origen. Sí está
-en uso (`scripts/github/top_stargazers` llama a `table::print`), así que no
-es candidato a borrado — solo falta aclarar la procedencia/licencia si
-importa de cara a distribución del repo.
+**Resuelto**: contenía código vendorizado de un repo de terceros
+(`https://github.com/gdbtek/linux-cookbooks/blob/master/libraries/util.bash`)
+sin indicar la licencia de origen. Verificado vía la API de GitHub:
+licencia **MIT**, copyright (c) 2015 Nam Nguyen. También se detectó que la
+rama `master` referenciada ya no existe (redirige a `main`). Actualizada la
+cabecera del fichero con la atribución, el copyright, el enlace a la
+licencia y la URL corregida a `main`. Sigue en uso
+(`scripts/github/top_stargazers` llama a `table::print`), así que no era
+candidato a borrado — verificado que `table::print` sigue funcionando igual
+tras el cambio (solo afecta a comentarios).
 
 **Nota menor relacionada**: `table::print` también depende del comando
 `column` (de `util-linux` en Linux / `bsdutils` en macOS). Riesgo bajo —
