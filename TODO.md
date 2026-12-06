@@ -5,25 +5,33 @@ arriba a abajo. Incluye la auditoría de dependencias de terceros en
 `scripts/core/` (sesión 2026-12-06) y las tareas heredadas del antiguo
 `TODO.md`.
 
-## 1. [ ] Arreglar o retirar `script::depends_on`
+## 1. [x] Arreglar `script::depends_on`
 
 **Dónde**: `scripts/core/script.sh`
 
-**Problema**: `script::depends_on` llama a `"$DOTFILES/bin/dot" package add "$non_existing_command"`,
-pero **ese binario `dot` no existe en ningún sitio de este repo** (es vestigio
-del framework "dotly" original; `dotfiles-stow` no lo implementa).
+**Resuelto**: `script::depends_on` llamaba a `"$DOTFILES/bin/dot" package add
+"$non_existing_command"`, binario que no existe en el repo (vestigio del
+framework "dotly"; no existe ningún alias/función `dot` en ningún shell
+config de este repo, así que esa ruta de auto-instalación era inalcanzable).
+Afectaba de verdad a `scripts/mac/defaults` (`view_changed`, depende de
+`git-delta`) y a `composer::update_all` (depende de `jq`).
 
-**Impacto real, no solo teórico**: `scripts/mac/defaults` invoca
-`script::depends_on git-delta` en la rama `view_changed`. Si `delta` no está
-instalado, el script intenta ejecutar un `dot` inexistente y falla.
+Simplificado a una comprobación + aviso, sin intentar auto-instalar:
 
-**Opciones**:
-- Simplificar `script::depends_on` para que solo compruebe
-  `platform::command_exists` y avise de instalar manualmente (eliminando la
-  dependencia de `scripts/package/recipes/_registry.sh`, `cargo.sh`,
-  `git-delta.sh`).
-- O implementar un wrapper real de instalación si se quiere mantener la
-  auto-instalación.
+```bash
+script::depends_on() {
+	for cmd in "$@"; do
+		platform::command_exists "$cmd" || die "\`$cmd\` is a dependency of this script. Please install it first."
+	done
+}
+```
+
+Ya no sourcea `scripts/package/recipes/_registry.sh`. Verificado con
+`script::depends_on` sobre un comando existente y uno inexistente.
+
+**Limpieza futura derivada** (ver tarea 8): `scripts/package/recipes/_registry.sh`,
+`cargo.sh`, `git-delta.sh` y las funciones `registry::install`/`registry::is_installed`
+quedan sin ningún caller — candidatas a borrado, mismo patrón que `docpars.sh`.
 
 ## 2. [ ] Borrar `dot.sh`, `dotly.sh`, `dotfiles.sh` de `scripts/core`
 
@@ -109,6 +117,22 @@ y se symlinkean con `./scripts/stow.sh` — revisar si `nvim` también está
 cubierto. **`waybar` y `sway` no existen como paquetes en el repo** — parece
 que el setup migró a Hyprland (`linux/hypr/`), así que este punto para
 waybar/sway probablemente esté obsoleto; confirmar y, si es así, descartarlo.
+
+## 8. [ ] Borrar recipes de `scripts/package/` que quedaron sin caller
+
+**Dónde**: `scripts/package/recipes/_registry.sh`, `scripts/package/recipes/cargo.sh`,
+`scripts/package/recipes/git-delta.sh`, y las funciones `registry::install`/
+`registry::is_installed`.
+
+**Origen**: derivada de la tarea 1 — al simplificar `script::depends_on` para
+que ya no dependa del registry, estos archivos se quedan sin ningún caller
+real (mismo patrón que `docpars.sh`, ya eliminado).
+
+**Verificar antes de borrar**: confirmar con `grep -rln "registry::install\|registry::is_installed\|cargo::\|git-delta::"`
+que nada más los usa (p.ej. `scripts/package/add`, que sí invoca
+`registry::install`/`registry::is_installed` — decidir si ese flujo de
+instalación de paquetes se mantiene con otro mecanismo o se retira junto con
+el resto, ya que depende igualmente de `$DOTFILES/bin/dot`, inexistente).
 
 ---
 
