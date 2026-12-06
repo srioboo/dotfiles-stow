@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+source "$DOTFILES/scripts/core/_main.sh"
+
+##? Install lazygit using the native package manager
+#?? 1.0.0
+##?
+##? Usage:
+##?    install_lazygit
+
+docs::parse "$@"
+
+if platform::command_exists lazygit; then
+	log::success "lazygit is already installed"
+	exit 0
+fi
+
+if platform::command_exists brew; then
+	brew install lazygit
+elif platform::command_exists pacman; then
+	sudo pacman -S --noconfirm lazygit
+else
+	die "No native package manager found for lazygit (only brew/pacman are supported). Install it manually: https://github.com/jesseduffield/lazygit#installation"
+fi
+
+log::success "lazygit installed"

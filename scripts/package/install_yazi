@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+source "$DOTFILES/scripts/core/_main.sh"
+
+##? Install yazi using the native package manager
+#?? 1.0.0
+##?
+##? Usage:
+##?    install_yazi
+
+docs::parse "$@"
+
+if platform::command_exists yazi; then
+	log::success "yazi is already installed"
+	exit 0
+fi
+
+if platform::command_exists brew; then
+	brew install yazi
+elif platform::command_exists pacman; then
+	sudo pacman -S --noconfirm yazi
+else
+	die "No native package manager found for yazi (only brew/pacman are supported). Install it manually: https://github.com/sxyazi/yazi#installation"
+fi
+
+log::success "yazi installed"
