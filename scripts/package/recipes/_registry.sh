@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 if ! ${DOT_REGISTRY_SOURCED:-false}; then
-	for file in $DOTFILES/scripts/package/recipes/{docpars,cargo,git-delta}.sh; do
+	for file in $DOTFILES/scripts/package/recipes/{cargo,git-delta}.sh; do
 		source "$file"
 	done
 	unset file

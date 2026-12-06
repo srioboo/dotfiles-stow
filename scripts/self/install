@@ -20,8 +20,8 @@ source "$DOTFILES/scripts/self/utils/install.sh"
 ##? Usage:
 ##?    install
 
-# TODO docpars, dotbot, brew necesitan ser instalados previamente
-echo "TODO docpars, dotbot, brew necesitan ser instalados previamente"
+# TODO dotbot, brew necesitan ser instalados previamente
+echo "TODO dotbot, brew necesitan ser instalados previamente"
 
 docs::parse "$@"
 
