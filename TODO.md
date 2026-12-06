@@ -177,15 +177,35 @@ funcionalidad en sí es útil como utilidad de desarrollo: inventariar qué
 scripts hay por contexto (`scripts/<contexto>/`) y/o listar todos los `.sh`
 del repo.
 
-**Resuelto**: creado `scripts/utils/inventory`, siguiendo las convenciones
-del repo (shebang bash, `set -euo pipefail`, `docs::parse "$@"` para
-`--help`). Sin argumentos lista todos los scripts ejecutables como
-`<contexto>/<nombre>` (recorre `$DOTFILES/scripts/*` a profundidad 2,
-excluyendo siempre `core/`); con un contexto como argumento (p.ej.
-`inventory git`) filtra solo esa carpeta, y falla con `die` si el contexto
-no existe. No depende de directorios inexistentes ni de ningún dispatcher
-`dot`. Probado `--help`, el listado completo (78 scripts, `core/` excluido),
-el filtro por contexto y el caso de contexto inválido.
+**Resuelto (v1)**: creado `scripts/utils/inventory`, siguiendo las
+convenciones del repo (shebang bash, `set -euo pipefail`, `docs::parse "$@"`
+para `--help`). Listaba `<contexto>/<nombre>` a profundidad 2, excluyendo
+`core/`, con un argumento opcional de contexto para filtrar.
+
+**Mejorado (v2)**: a petición del usuario, reescrito para que sea
+interactivo con `fzf` (análogo a cómo lo hacía `dot`): filtra en vivo según
+se escribe, se navega con flechas, y muestra el `--help` del script
+resaltado en un panel lateral (`--preview`); al pulsar enter imprime por
+stdout la ruta relativa del script elegido (no se ejecuta automáticamente —
+algunos scripts del inventario son destructivos, p.ej. `system/empty_trash`
+o `mysql/delete_db_starting_by`). Usa `script::depends_on fzf` (tarea 1) en
+vez de reimplementar la comprobación.
+
+**Comprobación de seguridad del preview**: como el preview ejecuta
+`<script> --help` automáticamente al pasar el cursor por cada entrada (sin
+confirmación), se verificó que los 78 scripts del inventario gestionan
+`--help` sin efectos secundarios. Dos no usan `docs::parse`:
+`git/git-status-report.sh` (tiene su propio parseo de `-h|--help` → `usage;
+exit 0`) y `seo/sitemaps-extractor.sh` (solo ejecuta `curl`/`wget` si recibe
+exactamente 2 argumentos; con uno solo —`--help`— se limita a mostrar el
+menú). Ambos son seguros hoy, pero si se añade un script nuevo sin manejo
+seguro de `--help`, el preview lo ejecutaría igualmente — tenerlo en cuenta
+al añadir scripts nuevos al repo.
+
+Probado `--help` de `inventory`, el listado base (78 scripts, `core/`
+excluido), el comando de preview sobre una entrada concreta
+(`git/amend --help`) y el pipe completo con `fzf --filter` (modo no
+interactivo, ya que `fzf` normal requiere una TTY).
 
 ---
 
