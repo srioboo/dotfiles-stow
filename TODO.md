@@ -168,7 +168,7 @@ quedaron sin ningún caller real — confirmado con grep y borrados. Probado
 "no se pudo instalar" (con un nombre de paquete inexistente, sin riesgo de
 instalar nada real).
 
-## 9. [ ] Crear script de inventariado de scripts
+## 9. [x] Crear script de inventariado de scripts
 
 **Origen**: derivada de la tarea 2 — `dot.sh`/`dotly.sh`/`dotfiles.sh`
 listaban contextos y ficheros bash del repo, pero de forma rota (vestigios
@@ -177,12 +177,15 @@ funcionalidad en sí es útil como utilidad de desarrollo: inventariar qué
 scripts hay por contexto (`scripts/<contexto>/`) y/o listar todos los `.sh`
 del repo.
 
-**Qué hacer**: crear un script normal bajo `scripts/` (p.ej.
-`scripts/self/list_scripts` o `scripts/utils/inventory`), siguiendo las
-convenciones del repo (shebang bash, `set -euo pipefail`, `docs::parse "$@"`
-para `--help`), que recorra `$DOTFILES/scripts/*` (excluyendo `core/`) y
-liste los scripts ejecutables disponibles — sin depender de directorios
-inexistentes ni de ningún dispatcher `dot`.
+**Resuelto**: creado `scripts/utils/inventory`, siguiendo las convenciones
+del repo (shebang bash, `set -euo pipefail`, `docs::parse "$@"` para
+`--help`). Sin argumentos lista todos los scripts ejecutables como
+`<contexto>/<nombre>` (recorre `$DOTFILES/scripts/*` a profundidad 2,
+excluyendo siempre `core/`); con un contexto como argumento (p.ej.
+`inventory git`) filtra solo esa carpeta, y falla con `die` si el contexto
+no existe. No depende de directorios inexistentes ni de ningún dispatcher
+`dot`. Probado `--help`, el listado completo (78 scripts, `core/` excluido),
+el filtro por contexto y el caso de contexto inválido.
 
 ---
 
