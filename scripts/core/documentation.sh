@@ -52,14 +52,17 @@ docs::_print_version() {
 docs::parse() {
 	local script_path=""
 	local -r caller_source="${BASH_SOURCE[1]-}"
+	# zsh resets $0 to the current function name inside a function
+	# (FUNCTION_ARGZERO); $ZSH_ARGZERO keeps the real invocation path.
+	local -r arg0="${ZSH_ARGZERO:-$0}"
 
-	if [ $# -gt 0 ] && [ -n "${1-}" ] && [ -f "$1" ] && { [ "$1" = "$0" ] || [ "$1" = "$caller_source" ]; }; then
+	if [ $# -gt 0 ] && [ -n "${1-}" ] && [ -f "$1" ] && { [ "$1" = "$arg0" ] || [ "$1" = "$caller_source" ]; }; then
 		script_path="$1"
 		shift
 	else
 		script_path="$(docs::_resolve_script_path "$caller_source")"
 		if [ -z "$script_path" ]; then
-			script_path="$(docs::_resolve_script_path "$0")"
+			script_path="$(docs::_resolve_script_path "$arg0")"
 		fi
 	fi
 
