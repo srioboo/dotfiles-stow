@@ -4,30 +4,29 @@ set -euo pipefail
 
 source "$DOTFILES/scripts/core/_main.sh"
 
-##? List the executable scripts available under scripts/<context>/
-#?? 1.0.0
+##? Fuzzy-find a script, previewing its --help on the side
+#?? 2.0.0
 ##?
 ##? Usage:
-##?    inventory [<context>]
+##?    inventory [<query>]
 ##?
-##? Without a context, lists every script as <context>/<name>.
-##? With a context (e.g. "git"), lists only that context's scripts.
-##? scripts/core (sourced libraries, not executables) is always excluded.
+##? Lists every script as <context>/<name> (scripts/core, sourced libraries
+##? rather than executables, is always excluded). Filter by typing, move
+##? with the arrow keys to preview each script's --help, and press enter
+##? to print the selected script's relative path on stdout.
 
 docs::parse "$@"
 
-context="${1:-}"
+script::depends_on fzf
 
-if [ -n "$context" ]; then
-	search_path="$DOTFILES/scripts/$context"
-	depth=1
+query="${1:-}"
 
-	[ -d "$search_path" ] || die "No such script context: \`$context\`"
-else
-	search_path="$DOTFILES/scripts"
-	depth=2
-fi
-
-find "$search_path" -maxdepth "$depth" -mindepth "$depth" -type f -perm -u+x ! -path "$DOTFILES/scripts/core/*" |
+find "$DOTFILES/scripts" -maxdepth 2 -mindepth 2 -type f -perm -u+x ! -path "$DOTFILES/scripts/core/*" |
 	sed "s|^$DOTFILES/scripts/||" |
-	sort
+	sort |
+	fzf \
+		--query "$query" \
+		--ansi \
+		--prompt "script> " \
+		--preview "\"$DOTFILES/scripts/{}\" --help" \
+		--preview-window "right:60%:wrap"
