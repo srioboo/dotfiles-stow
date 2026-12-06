@@ -33,20 +33,22 @@ Ya no sourcea `scripts/package/recipes/_registry.sh`. Verificado con
 `cargo.sh`, `git-delta.sh` y las funciones `registry::install`/`registry::is_installed`
 quedan sin ningún caller — candidatas a borrado, mismo patrón que `docpars.sh`.
 
-## 2. [ ] Borrar `dot.sh`, `dotly.sh`, `dotfiles.sh` de `scripts/core`
+## 2. [x] Borrar `dot.sh`, `dotly.sh`, `dotfiles.sh` de `scripts/core`
 
 **Dónde**: `scripts/core/dot.sh`, `scripts/core/dotly.sh`, `scripts/core/dotfiles.sh`
 
-**Problema**: código muerto. No están en la lista de `_main.sh` (nunca se
-sourcean) y referencian directorios que no existen en esta estructura
+**Resuelto**: eran código muerto. No estaban en la lista de `_main.sh` (nunca
+se sourceaban) y referenciaban directorios que no existen en esta estructura
 (`dotfiles_template`, `installer`, `restorer`, `bin/`, `shell/` en la raíz).
-`dotly.sh` y `dotfiles.sh` son además casi idénticos entre sí — vestigios del
-framework "dotly" original.
+`dotly.sh` y `dotfiles.sh` eran además casi idénticos entre sí — vestigios
+del framework "dotly" original. Verificado con `grep -rln` que ninguna de sus
+funciones (`dot::list_contexts`, `dot::list_context_scripts`, `dot::list_scripts`,
+`dot::list_scripts_path`, `dotly::list_bash_files`, `dotfiles::list_bash_files`)
+tenía callers reales. Borrados los tres ficheros.
 
-**Verificar antes de borrar**: confirmar con `grep -rln` que ninguna función
-(`dot::list_contexts`, `dot::list_context_scripts`, `dot::list_scripts`,
-`dot::list_scripts_path`, `dotly::list_bash_files`,
-`dotfiles::list_bash_files`) se usa en otro script activo del repo.
+**Funcionalidad a recuperar**: ver tarea 9 — listar/inventariar los scripts
+del repo es útil, solo que había que reimplementarlo bien en vez de mantener
+el vestigio roto.
 
 ## 3. [ ] Bug real en `short_pwd`: shebang incorrecto en la versión "canónica"
 
@@ -133,6 +135,22 @@ que nada más los usa (p.ej. `scripts/package/add`, que sí invoca
 `registry::install`/`registry::is_installed` — decidir si ese flujo de
 instalación de paquetes se mantiene con otro mecanismo o se retira junto con
 el resto, ya que depende igualmente de `$DOTFILES/bin/dot`, inexistente).
+
+## 9. [ ] Crear script de inventariado de scripts
+
+**Origen**: derivada de la tarea 2 — `dot.sh`/`dotly.sh`/`dotfiles.sh`
+listaban contextos y ficheros bash del repo, pero de forma rota (vestigios
+del framework "dotly", referenciaban directorios inexistentes). La
+funcionalidad en sí es útil como utilidad de desarrollo: inventariar qué
+scripts hay por contexto (`scripts/<contexto>/`) y/o listar todos los `.sh`
+del repo.
+
+**Qué hacer**: crear un script normal bajo `scripts/` (p.ej.
+`scripts/self/list_scripts` o `scripts/utils/inventory`), siguiendo las
+convenciones del repo (shebang bash, `set -euo pipefail`, `docs::parse "$@"`
+para `--help`), que recorra `$DOTFILES/scripts/*` (excluyendo `core/`) y
+liste los scripts ejecutables disponibles — sin depender de directorios
+inexistentes ni de ningún dispatcher `dot`.
 
 ---
 
