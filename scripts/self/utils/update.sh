@@ -1,4 +1,4 @@
-#!/bin/user/env bash
+#!/usr/bin/env bash
 
 DOTBOT_BIN="dotbot"
 

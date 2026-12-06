@@ -1,4 +1,4 @@
-#!/bin/user/env bash
+#!/usr/bin/env bash
 
 install_macos_custom() {
   echo "Installing Command Line Developer Tools if not installed"
