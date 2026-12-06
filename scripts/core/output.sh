@@ -32,7 +32,11 @@ output::question() {
 		read -rp "🤔 $with_code_parsed: " "answer"
 	fi
 
-	echo "$answer"
+	if [[ -n "${2:-}" ]]; then
+		printf -v "$2" '%s' "$answer"
+	else
+		echo "$answer"
+	fi
 }
 
 output::answer_is_yes() {
