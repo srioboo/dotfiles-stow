@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 source "$DOTFILES/scripts/core/_main.sh"
 
 ##? Some brew utils.
@@ -12,7 +14,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 ##?   brew cleanup [<optional_path_brewfile>]
 docs::parse "$@"
 
-case $1 in
+case "${1:-}" in
 "list_installed")
 	brew leaves
 	;;

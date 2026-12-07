@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 source "$DOTFILES/scripts/core/_main.sh"
 
 ##? ZSH helpers
@@ -12,7 +14,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-case $1 in
+case "${1:-}" in
 "optimize")
   find "$DOTFILES/terminal/zsh" -name '*.zwc' -exec rm -rf {} \;
   find "$DOTFILES/terminal/zsh" -name '*.old' -exec rm -rf {} \;

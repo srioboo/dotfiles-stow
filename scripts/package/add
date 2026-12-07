@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 source "$DOTFILES/scripts/core/_main.sh"
 
 ##? Install a package, trying every known package manager for this OS
@@ -50,7 +52,7 @@ if platform::is_macos; then
 	done
 else
 	for package_manager in apt dnf yum brew pacman cargo; do
-		package::install $package_manager "$package_name" 2>&1 | log::file "Trying to install $package_name using $package_manager"
+		package::install $package_manager "$package_name" 2>&1 | log::file "Trying to install $package_name using $package_manager" || true
 
 		if platform::command_exists "$package_name"; then
 			output::write "✅ \`$package_name\` installed"

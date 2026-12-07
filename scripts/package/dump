@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 source "$DOTFILES/scripts/core/_main.sh"
 source "$DOTFILES/scripts/package/src/dump.sh"
 
