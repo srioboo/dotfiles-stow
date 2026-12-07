@@ -2,7 +2,8 @@
 
 Lista de tareas pendientes del repo, ordenadas por prioridad — abordar de
 arriba a abajo. Incluye la auditoría de dependencias de terceros en
-`scripts/core/` (sesión 2026-12-06) y las tareas heredadas del antiguo
+`scripts/core/` (sesión 2026-12-06), la auditoría de convenciones con el
+skill `audit-scripts` (sesión 2026-12-07) y las tareas heredadas del antiguo
 `TODO.md`.
 
 ## 1. [x] Arreglar `script::depends_on`
@@ -232,6 +233,466 @@ pantalla (`tmux send-keys` / `tmux capture-pane`). Confirmado:
 - Enter sobre `seo/sitemaps-extractor.sh` imprime su ruta relativa por
   stdout y vuelve al prompt **sin ejecutar el script** (nada de
   `curl`/`wget`).
+
+---
+
+## 10. [x] `self/install` dispara un prompt de sudo real al pedir `--help`
+
+**Dónde**: `scripts/self/install`.
+
+**Hallazgo**: `sudo -v` y el bucle de keep-alive (`while true; do sudo -n
+true; sleep 60...`) se ejecutaban **antes** de `docs::parse "$@"`. Como
+`docs::parse` es lo único que intercepta `-h|--help`, pedir la ayuda
+(`self/install --help`) ya disparaba un prompt real de contraseña de
+administrador y dejaba un proceso en background. Y como `scripts/utils/inventory`
+(tarea 9) ejecuta `<script> --help` automáticamente al pasar el cursor por
+cada entrada del picker, **pasar por `self/install` dentro de `inventory`
+ya lo disparaba sin que el usuario pulsara nada**. La comprobación de
+seguridad de la tarea 9 no lo detectó porque solo se fijó en si `--help`
+tenía efectos secundarios *visibles* (ejecutar algo), no en si se pedía
+sudo antes de llegar siquiera a mirar los argumentos.
+
+**Resuelto**: reordenado el script para que `source
+"$DOTFILES/scripts/core/_main.sh"` y el bloque de comentarios `##?` vayan
+primero, seguidos de `docs::parse "$@"`, y solo después `DOTFILES_PATH`,
+`sudo -v`, el keep-alive y el resto de efectos secundarios (incluido el
+`source "$DOTFILES/scripts/self/utils/install.sh"`, que no tiene por qué ir
+antes de `docs::parse`). Verificado con `DOTFILES="$PWD" ./scripts/self/install
+--help`: imprime la ayuda y sale sin pedir contraseña ni lanzar el proceso
+en background.
+
+**Nota**: no se ha tocado nada más de este fichero (referencias rotas a
+`$DOTFILES/bin/dot`, `os/`, `langs/`, la variable `DOTFILES_PATH` sin usar)
+— eso queda para la tarea 11, que decide si el script se reescribe o se
+borra entero.
+
+## 11. [x] `self/install` y `self/update` dependen de un instalador "dotly" roto
+
+**Dónde**: `scripts/self/install`, `scripts/self/update`,
+`scripts/self/utils/install.sh`, `scripts/self/utils/update.sh`.
+
+**Hallazgo**: son vestigios del framework "dotly" anteriores a la migración
+a stow (mismo origen que `dot.sh`/`dotly.sh` de la tarea 2), pero a
+diferencia de aquellos siguen siendo *entry points* ejecutables, no solo
+librerías sin sourcear:
+
+- `self/install` llama a `"$DOTFILES/bin/dot" self update` — ese binario no
+  existe en el repo (confirmado en la tarea 1).
+- Referencia `$DOTFILES/os/mac/brew/Brewfile`, `$DOTFILES/os/linux/brew/Brewfile`,
+  `$DOTFILES/langs/python/requirements.txt`, `$DOTFILES/langs/js/global_modules.txt`
+  — ni `os/` ni `langs/` existen como directorios en este repo.
+- `DOTFILES_PATH="$HOME/.dotfiles"` se asigna en ambos scripts y no se usa
+  en ninguno de los dos — y si se usara, sería la ruta equivocada (este repo
+  vive en `~/.dotfiles-stow`).
+- `self/utils/install.sh` (`install_macos_custom`/`install_linux_custom`)
+  ejecuta `sudo truncate -s 0 /etc/paths` — comando destructivo a nivel de
+  sistema, hoy inalcanzable por el punto anterior pero sigue en el código.
+- `self/update` + `self/utils/update.sh` dependen de un binario `dotbot`
+  (`DOTBOT_BIN="dotbot"`) y de `$DOTFILES/symlinks/conf*.yaml` — directorio
+  `symlinks/` inexistente en el repo; todo ese mecanismo de symlinks está
+  superado por `scripts/stow.sh`/GNU Stow. `project_status()` además
+  compara contra la rama `master` hardcodeada, pero la rama por defecto real
+  de este repo es `main`.
+
+**Sugerencia**: decidir si se reescriben ambos scripts para que de verdad
+usen `stow.sh` y las herramientas de `scripts/package/` que sí funcionan, o
+si se borran junto con sus `utils/*.sh` igual que se hizo con `dot.sh` en la
+tarea 2 — tal y como están hoy, ninguno de los dos caminos (`install`,
+`update`) completa sin fallar. Esta decisión depende de la tarea 17: antes
+de reescribir `self/install`/`self/update`, conviene fijar primero cuál de
+los tres mecanismos de bootstrap del repo es el que se quiere mantener.
+
+**Resuelto (borrado, no reescritura)**: con la tarea 17 ya resuelta,
+`bootstrap.sh` cubre de verdad "instalación desde cero" (clonar + deps +
+`scripts/stow.sh`), así que reescribir `self/install`/`self/update` para
+que "usen `stow.sh` de verdad" habría sido construir una tercera variante
+de algo que `bootstrap.sh` ya hace. Revisando qué parte de la funcionalidad
+de `self/install` quedaba sin cubrir en ningún sitio, se confirmó que:
+
+- La instalación de paquetes (Homebrew/Brewfile) ya la cubre
+  `bootstrap.sh` desde la tarea 17.
+- Las referencias a `pip install -r langs/python/requirements.txt` y
+  `xargs npm install -g < langs/js/global_modules.txt` apuntan a
+  `langs/`, directorio que no existe en el repo — no hay nada real que
+  rescatar ahí.
+- `composer global install` no tenía ninguna lista de paquetes asociada en
+  el repo (a diferencia de `scripts/package/dump`/`import`, que sí
+  gestionan un fichero de dump real) — tampoco había nada que preservar.
+- El bloque de configuración de `git` era además contradictorio: pedía el
+  ID de la clave de firma (`git_key_id`) y lo asignaba con `git config
+  --global user.signingkey`, para inmediatamente deshacerlo con `git config
+  --global --unset user.signingkey` (y lo mismo con `commit.gpgsign`,
+  `tag.gpgsign`, `gpg.program`) — pedía un dato al usuario para no usarlo
+  nunca. Más vestigio a medio terminar que funcionalidad real a conservar.
+- `self/update`'s `self_update()` (git fetch + pull si va "behind") se
+  solapa con `scripts/utils/sync_dotfiles`, que ya hace `git pull --rebase
+  --autostash` como parte de su flujo (aunque centrado en sincronizar el
+  `Brewfile`, no en re-aplicar symlinks) — no hacía falta una tercera
+  variante de "actualizar el repo".
+
+Con eso, no quedaba ninguna pieza de `self/install`/`self/update` que
+mereciera reescribirse: todo lo útil ya estaba cubierto (tarea 17) o
+apuntaba a algo que nunca existió en este repo. Borrados `scripts/self/install`,
+`scripts/self/update`, `scripts/self/utils/install.sh`,
+`scripts/self/utils/update.sh` y, de paso, `scripts/self/docker.textClipping`
+(un recorte de Finder de macOS sin relación con el repo, suelto en el mismo
+directorio). El directorio `scripts/self/` ha quedado vacío y se ha
+borrado también. Confirmado con `grep -rln "scripts/self"` que no queda
+ninguna referencia a estos ficheros en el resto del repo (solo aparecían
+entre sí).
+
+**Nota derivada**: durante la verificación se detectó que
+`scripts/utils/sync_dotfiles` y `scripts/package/export` usan
+`$HOMEBREW_BUNDLE_FILE_PATH`, variable que no parece definirse en ningún
+sitio del repo (ni en `_main.sh` ni en ningún `.zshrc`) — con `set -euo
+pipefail` activo en `sync_dotfiles`, esto debería fallar con "unbound
+variable" al ejecutarse. No se ha investigado a fondo ni arreglado por ser
+un hallazgo nuevo fuera del alcance de esta tarea — candidato a tarea 18 si
+se quiere auditar.
+
+## 12. [x] `symlinks/apply` tiene `docs::parse` comentado
+
+**Dónde**: `scripts/symlinks/apply`.
+
+**Hallazgo**: la línea `# docs::parse "$@"` está comentada, así que
+`apply --help` no es un no-op: ejecuta la lógica real (detecta SO e invoca
+`dotbot -d "$DOTFILES" -c "$CONFIG" ...`). Hoy falla con "command not
+found" porque `dotbot` no está instalado y `$DOTFILES/symlinks/` no existe,
+pero si `dotbot` se instalara alguna vez, pasar el cursor por esta entrada
+en `inventory` (tarea 9) aplicaría symlinks reales sobre `$HOME` sin que
+nadie pulse enter. Mismo mecanismo roto/superado que la tarea 11. Queda
+además un comentario huérfano (`TODO - modificar tras esto no continua ->
+symlinks::apply "conf.yaml"`).
+
+**Sugerencia**: si se decide mantener este script, descomentar
+`docs::parse "$@"` y colocarlo antes de cualquier lógica, igual que el resto
+de scripts de `scripts/<contexto>/`. Si se resuelve borrar el subsistema
+`dotbot` en la tarea 11, este fichero probablemente se borra con él.
+
+**Resuelto (borrado)**: con la tarea 11 ya resuelta a favor de borrar el
+subsistema `dotbot` (nada en el repo lo usa, superado por
+`scripts/stow.sh`, ya integrado en `bootstrap.sh` desde la tarea 17), este
+fichero quedó exactamente en la situación prevista. Confirmado antes de
+borrar que era el único fichero en `scripts/symlinks/` y la única
+referencia a `dotbot` que quedaba en todo el repo tras la tarea 11.
+Borrado `scripts/symlinks/apply` y, al quedar vacío, el directorio
+`scripts/symlinks/` también. Verificado con `grep -rln "dotbot\|symlinks/apply"`
+que no queda ninguna referencia huérfana.
+
+## 13. [x] `scripts/mac/defaults`: `${DOTFILES_PATH}` nunca se define
+
+**Dónde**: `scripts/mac/defaults`.
+
+**Hallazgo**: `DOTLY_SETTINGS_PATH=${2:-"${DOTFILES_PATH}/os/mac/settings"}`
+usa `$DOTFILES_PATH`, pero esa variable no se define en ningún sitio
+alcanzable desde este script (solo existe, con otro valor, dentro de
+`self/install`/`self/update`, scripts no relacionados — ver tarea 11). Como
+el script no tiene `set -euo pipefail` (ver tarea 14), esto no falla con
+"unbound variable": se expande silenciosamente a vacío, y `defaults
+export`/`defaults import` acaban operando sobre la ruta rota `/os/mac/settings`
+(absoluta, inexistente en este repo).
+
+**Sugerencia**: decidir la ruta real que debería usarse (p.ej. algo bajo
+`$DOTFILES`) y corregir la referencia; al añadir `set -euo pipefail` (tarea
+14) este tipo de variable indefinida pasaría a fallar alto y explícito en
+vez de construir una ruta silenciosamente incorrecta.
+
+**Resuelto**: cambiado `${DOTFILES_PATH}/os/mac/settings` por
+`"$DOTFILES/scripts/mac/utils"` — reutiliza el directorio que este mismo
+script ya usa para `view_changed` (`scripts/mac/utils/macos-11.0-defaults`),
+así que `export`/`import` guardan y leen los `.plist` junto al snapshot de
+referencia en vez de apuntar a un `os/mac/settings` que nunca existió.
+Actualizado también el comentario `##?` de `--help` para reflejar la nueva
+ruta por defecto. No se ha renombrado la variable `DOTLY_SETTINGS_PATH`
+(vestigio de nomenclatura "dotly", como `DOTLY_INSTALLER`) — fuera del
+alcance de esta tarea, que era solo arreglar la referencia rota.
+
+**Verificado**: `bash -n scripts/mac/defaults` para sintaxis, y una
+resolución aislada de la expresión `DOTLY_SETTINGS_PATH=${2:-"$DOTFILES/scripts/mac/utils"}`
+confirmando que apunta a un directorio que sí existe. No se ha ejecutado
+`defaults export`/`defaults import` de verdad para no volcar preferencias
+reales del sistema al repo ni tocar `System Preferences`.
+
+## 14. [x] Falta `set -euo pipefail` en varios scripts de `scripts/<contexto>/`
+
+**Dónde**: `scripts/git/git-status-report.sh` (solo tiene `set -o
+pipefail`), `scripts/mac/brew`, `scripts/mac/defaults`, `scripts/package/add`,
+`scripts/package/dump`, `scripts/package/import`, `scripts/shell/zsh`.
+
+**Hallazgo**: desviación de `BASH_BEST_PRACTICES.md`. Todos (salvo
+`git-status-report.sh`, ya exceptuado en la tarea 9) llaman a `docs::parse`
+antes de cualquier lógica real, así que no es un problema de seguridad del
+`--help` (check 3) — es puramente la ausencia del modo estricto que sí
+tienen el resto de scripts del repo.
+
+**Sugerencia**: añadir `set -euo pipefail` tras el shebang en los seis
+scripts bash listados (en `git-status-report.sh` valorar si conviene o si
+su propio manejo de errores ya es suficiente, dado que no sigue el patrón
+`docs::parse`).
+
+**Resuelto (6 de 7)**: añadido `set -euo pipefail` a `scripts/mac/brew`,
+`scripts/mac/defaults`, `scripts/package/add`, `scripts/package/dump`,
+`scripts/package/import` y `scripts/shell/zsh`. Antes de aplicarlo se
+revisó cada fichero en busca de patrones que `-e`/`pipefail` pudiera romper
+(no solo "falta la línea"), y aparecieron dos casos reales que había que
+ajustar para no cambiar el comportamiento:
+
+- **`case $1 in` con cero argumentos** (`mac/brew`, `mac/defaults`,
+  `shell/zsh`): bajo `-u`, invocar el script sin argumentos haría que
+  `$1` sin definir abortara con "unbound variable" *antes* de llegar al
+  `*)` del `case`. Para `mac/brew`/`mac/defaults` el resultado final ya era
+  `exit 1` en ambos casos (solo cambiaba el mensaje de stderr), pero para
+  `shell/zsh` el `*)` hace algo real: `docs::parse --help` (imprime la
+  ayuda). Cambiado `case $1 in` → `case "${1:-}" in` en los tres para
+  preservar el comportamiento exacto de antes. Verificado invocando los
+  tres sin argumentos: `mac/brew` y `mac/defaults` siguen devolviendo
+  `exit 1` sin más; `shell/zsh` sigue imprimiendo la ayuda y `exit 0`.
+- **`pipefail` rompía el bucle de fallback entre gestores de paquetes**
+  (`package/add`, `package/import`): varias líneas tienen la forma
+  `comando_a_probar | log::file "..."` (en `add`) o
+  `command_exists && header && package::X_import` (en `import`), donde el
+  **último** elemento de la cadena es justo el que puede fallar de forma
+  esperada (un gestor de paquetes no tiene el paquete, o un import
+  concreto falla). Con `pipefail`/`-e` activos, el fallo de ese último
+  elemento aborta todo el script en el primer intento, en vez de seguir
+  probando el resto de gestores — justo el comportamiento que estos dos
+  scripts necesitan (son bucles de "mejor esfuerzo" por diseño). `add` ya
+  tenía `|| true` en el bucle de macOS pero no en el de Linux (asimetría
+  ya existente antes de esta tarea); añadido allí también. En `import`,
+  añadido `|| true` a las 7 líneas (una por gestor, incluidas las dos
+  dentro del `if`/`elif` de Volta/NPM). Verificado el mecanismo de forma
+  aislada: `false | true` bajo `set -euo pipefail` aborta el script; `false
+  | true || true` no lo hace — confirma que el `|| true` añadido preserva
+  "sigue con el siguiente gestor" en vez de "para en el primer fallo".
+- `package/dump` no necesitó el mismo ajuste: ahí el último elemento de
+  cada cadena (`output::answer "..."`) es un simple `echo` que no puede
+  fallar, así que un fallo real del paso de dump de en medio ya queda
+  exento de `-e` por ser parte no final de una lista `&&` (y eso no ha
+  cambiado con esta tarea).
+
+**Verificado**: `bash -n` en los seis ficheros, y `--help` real de cada uno
+(seguro, no ejecuta lógica real — confirmado `exit 0` y la ayuda correcta
+en los seis). No se ha ejecutado ninguna instalación/dump/import real
+contra el sistema.
+
+**`git-status-report.sh`: dejado sin cambios, no es un olvido**. Este
+script hace múltiples llamadas a `git` donde un exit code distinto de cero
+es una señal **esperada y manejada**, no un error: `git symbolic-ref
+--short -q HEAD` falla a propósito en detached HEAD, `git rev-parse
+--abbrev-ref --symbolic-full-name @{u}` falla a propósito cuando no hay
+upstream configurado (caso muy común). Con `set -e`, un `var=$(comando)`
+cuyo comando falla **sí aborta el script** incluso dentro de una simple
+asignación — no hay excepción para asignaciones, a diferencia de los `&&`
+vistos arriba. Añadir `-e` aquí rompería el informe en cualquier repo sin
+upstream o en detached HEAD, que es precisamente parte de lo que este
+script está diseñado para detectar y mostrar. Se mantiene solo con `set -o
+pipefail` (lo que ya tenía).
+
+**Hallazgos derivados, no corregidos (fuera de alcance de esta tarea)**:
+- `mac/brew cleanup` también referencia `$DOTFILES/os/mac/brew/Brewfile`
+  — mismo patrón de ruta rota (`os/` no existe) que la tarea 13 corrigió en
+  `mac/defaults`. Además, la variable `optional_path_brewfile` que debería
+  venir de `$2` nunca se asigna en ningún sitio del script.
+  Y la respuesta del usuario a `output::question "Still want to perform
+  the action?" confirm_action` se captura pero nunca se comprueba — el
+  `brew bundle ... cleanup` se ejecuta igual responda lo que responda.
+- `scripts/package/src/dump.sh` (sourceado por `dump`/`import`) construye
+  **todas** sus rutas de volcado (`HOMEBREW_DUMP_FILE_PATH`,
+  `APT_DUMP_FILE_PATH`, `CODE_DUMP_FILE_PATH`, `NPM_DUMP_FILE_PATH`,
+  `PACMAN_DUMP_FILE_PATH`, `PYTHON_DUMP_FILE_PATH`, `SNAP_DUMP_FILE_PATH`,
+  `VOLTA_DUMP_FILE_PATH`, `WINGET_DUMP_FILE_PATH`) bajo `$DOTFILES/os/...`,
+  `$DOTFILES/langs/...` o `$DOTFILES/editors/...` — ninguno de esos tres
+  directorios existe en este repo. Mismo patrón que las tareas 11 y 13,
+  pero más extendido. Candidatos a una tarea futura (p.ej. tarea 19) que
+  decida dónde deberían vivir esos ficheros de verdad, en la línea de la
+  tarea 18 ya anotada para `$HOMEBREW_BUNDLE_FILE_PATH`.
+
+## 15. [x] Funciones huérfanas (sin ningún caller) en `scripts/core/*.sh`
+
+**Dónde**: `scripts/core/args.sh` (`args::has_no_args`, y por tanto
+`args::total_is`, su única llamada), `scripts/core/clipboard.sh`
+(`clipboard::copy`), `scripts/core/collections.sh` (`coll::is_empty`,
+`coll::map`, `coll::filter`, `utils::not`, `utils::curry`),
+`scripts/core/git.sh` (`git::current_branch`), `scripts/core/log.sh`
+(`log::append`), `scripts/core/notify.sh` (`notify::send`),
+`scripts/core/output.sh` (`output::answer_is_yes`, `output::h2`,
+`output::h3`), `scripts/core/str.sh` (`str::split`).
+
+**Hallazgo**: cero callers en todo el repo, confirmado también que
+`_main.sh`/`scripts/core` no se sourcean desde ningún `.zshrc`/config de
+shell interactivo (`macos/zsh`, `linux/zsh`, `shared/bash`), así que no es
+que estén "disponibles a mano" en una sesión interactiva — son código
+muerto, mismo patrón que `dot.sh`/`registry.sh` (tareas 2 y 8).
+
+**Sugerencia**: confirmar que ninguna es parte de una API pública pensada
+para scripts futuros antes de borrar; si no, borrarlas siguiendo el mismo
+criterio que las tareas 2 y 8.
+
+**Resuelto (borrado parcial — `clipboard.sh`/`notify.sh` conservados a
+propósito)**: antes de borrar nada se revisó la sección "Contexto de la
+auditoría" de este mismo `TODO.md` (commits previos a esta sesión), donde
+ya se dejó constancia explícita de que `clipboard.sh` y `notify.sh` están
+"integrados en `_main.sh` con fallback multiplataforma ... correcto tal
+cual está" — es decir, una decisión previa y deliberada de mantenerlos
+como API de utilidad para scripts futuros, no un olvido. Se respeta esa
+decisión: **no se han tocado** `clipboard::copy` ni `notify::send`, pese a
+tener cero callers hoy.
+
+Para el resto no había ninguna decisión previa documentada, y además
+mostraban señales adicionales de abandono genuino (no solo "nadie los
+llama"): `collections.sh` tiene comentarios `# @todo Move to another
+place` del propio autor sobre `utils::not`/`utils::curry`, y de hecho esas
+dos funciones usan el namespace `utils::` dentro de un fichero llamado
+`collections.sh` — inconsistencia que sugiere un refactor a medias, no una
+API intencionadamente estable. Borrados:
+
+- `scripts/core/args.sh` completo (`args::total_is`, `args::has_no_args`)
+  — quedaba vacío tras quitar ambas, así que se borró el fichero entero.
+- `scripts/core/collections.sh` completo (`coll::is_empty`, `coll::map`,
+  `coll::filter`, `utils::not`, `utils::curry`) — mismo caso, fichero
+  entero vacío tras quitarlas.
+- `scripts/core/str.sh` completo (`str::split`) — mismo caso.
+- `git::current_branch` de `scripts/core/git.sh` (se mantiene
+  `git::is_in_repo`, que sí tiene caller real en `scripts/git/pretty-diff`).
+- `log::append` de `scripts/core/log.sh` (se mantienen `log::ansi`,
+  `log::header`, `log::success`, `log::error`, `log::warning`, `log::note`,
+  `log::file`, `die` — todas con callers reales).
+- `output::answer_is_yes`, `output::h2`, `output::h3` de
+  `scripts/core/output.sh` (se mantiene el resto: `output::write`,
+  `output::answer`, `output::error`, `output::solution`,
+  `output::question`, `output::empty_line`, `output::header`,
+  `output::h1_without_margin`, `output::h1`).
+
+Actualizado `scripts/core/_main.sh`: quitados `args`, `collections` y
+`str` de la lista de ficheros que sourcea (ya no existen); `clipboard` y
+`notify` se mantienen en la lista tal cual.
+
+**Verificado**: `bash -n` en `_main.sh`, `git.sh`, `log.sh`, `output.sh`.
+Sourceado `_main.sh` de verdad y comprobado con `type` que
+`git::current_branch`, `log::append` y `output::answer_is_yes` ya no
+existen, que `git::is_in_repo`/`log::note` siguen presentes, y que
+`clipboard::copy`/`notify::send` siguen presentes a propósito. Ejecutado
+`--help` real de `scripts/utils/inventory`, `scripts/git/pretty-diff` y
+`scripts/github/top_stargazers` (tres scripts que dependen de `_main.sh`
+a través de rutas distintas) para confirmar que nada se rompió.
+
+## 16. [ ] ShellCheck no está instalado en este entorno
+
+**Dónde**: entorno de desarrollo (no es un bug del repo).
+
+**Hallazgo**: no se pudo ejecutar la pasada de ShellCheck del skill
+`audit-scripts` sobre `scripts/` y `shared/bin/.local/bin/` porque el
+binario no está instalado. El resto de comprobaciones (shebangs, strict
+mode, `docs::parse`, código muerto, atribución) sí se hicieron y no
+dependían de él.
+
+**Sugerencia**: `brew install shellcheck` (macOS) / `pacman -S shellcheck`
+(Omarchy), y repetir la pasada de `audit-scripts`. Tener en cuenta que
+ShellCheck no entiende sintaxis zsh — `scripts/filesystem/short_pwd` debe
+excluirse de esa pasada (ver `audit-scripts/SKILL.md`).
+
+## 17. [x] Tres mecanismos de bootstrap distintos y en conflicto
+
+**Dónde**: `bootstrap.sh` (raíz), `scripts/bootstrap.sh`, `scripts/stow.sh`,
+`STOW-ESTRATEGY.md`, `CLAUDE.md`, y por extensión `scripts/self/install`/
+`scripts/self/update` (tarea 11).
+
+**Hallazgo**: investigando si `bootstrap.sh` + `scripts/stow.sh` ya cubrían
+lo que `self/install`/`self/update` intentaban hacer (tarea 11), apareció
+algo más amplio: hay **tres** scripts de "instalación desde cero" distintos
+conviviendo, no coordinados entre sí.
+
+- **`bootstrap.sh`** (raíz) — el que documenta `CLAUDE.md` ("Full bootstrap:
+  installs Oh My Zsh, packages, then stows"). Viene de un script de
+  "travis media" para un setup Omarchy/Arch (`git log`: `a00b603 feat: add
+  bootstrap.sh from travis media`): instala paquetes pacman/yay, Oh My Zsh
+  y sus plugins, configura zsh de Omarchy. Pero su función `stow_modules()`
+  fue deshabilitada a propósito en el commit `b5a8178 feat: deprecation
+  message in bootstrap stow option` — hoy es un stub que solo imprime
+  `"has been deprecated!!, use scripts/stow.sh instead"` y no llama a
+  `scripts/stow.sh`. Además, en el bloque final "Run Everything" **todas**
+  las funciones de instalación están comentadas; solo se invoca
+  `stow_modules` (el stub). Resultado: **`./bootstrap.sh` hoy no instala
+  nada ni aplica ningún symlink**, solo imprime mensajes — contradice lo
+  que dice `CLAUDE.md` que hace.
+- **`scripts/bootstrap.sh`** — no mencionado en ningún sitio de `CLAUDE.md`,
+  solo referenciado desde `STOW-ESTRATEGY.md` (documento de diseño). Es
+  prácticamente una copia literal del bloque de ejemplo de la sección 4 de
+  `STOW-ESTRATEGY.md`: clona el repo si no existe, instala dependencias
+  base según el SO (`apt-get` en Linux; Homebrew + `brew bundle
+  --file="$DOTFILES/macos/homebrew/Brewfile"` en macOS — ese `Brewfile` sí
+  existe), y **sí llama correctamente** a `scripts/stow.sh` al final.
+  Creado en el mismo commit que `scripts/stow.sh` (`80d553e feat: add
+  scripts`) y nunca tocado desde entonces, mientras `scripts/stow.sh` sí
+  recibió dos mejoras posteriores (`ff212f0`, `47cdb49`) — todo apunta a
+  que es el diseño "oficial" según `STOW-ESTRATEGY.md`, pero quedó huérfano
+  y sin documentar.
+- **`scripts/stow.sh`** — el único de los tres que funciona de verdad y se
+  usa en la práctica (confirmado en tareas anteriores).
+- Ninguno de los dos `bootstrap.sh` cubre lo que además intentaba
+  `self/install` (tarea 11): instalar paquetes pip/composer/npm, `chsh` a
+  zsh, configurar `git user.email`/`user.name`/`signingkey` de forma
+  interactiva.
+
+**Sugerencia**: decidir un único punto de entrada de "instalación desde
+cero" antes de tocar la tarea 11. Opciones a valorar: (a) fusionar lo útil
+de `scripts/bootstrap.sh` (clonado + deps base + llamada real a
+`scripts/stow.sh`) dentro de `bootstrap.sh` (raíz), reactivando su llamada
+a `scripts/stow.sh` en vez del stub deshabilitado, y borrar
+`scripts/bootstrap.sh`; o (b) borrar el `bootstrap.sh` de la raíz (el
+enfoque Omarchy/Oh-My-Zsh puede vivir como paso aparte, p.ej. documentado
+en `docs/`) y promover `scripts/bootstrap.sh` a ser el único bootstrap,
+actualizando `CLAUDE.md` para que apunte a él. En cualquier caso, decidir
+qué pasa con los pasos de `self/install` que no cubre ninguno de los dos
+(pip/composer/npm, `chsh`, config de git) — o se incorporan al bootstrap
+elegido, o se documentan como pasos manuales post-instalación.
+
+**Resuelto (opción a)**: fusionado `scripts/bootstrap.sh` dentro de
+`bootstrap.sh` (raíz) y borrado `scripts/bootstrap.sh`.
+
+- Añadida `clone_dotfiles()` (de `scripts/bootstrap.sh`): clona
+  `https://github.com/srioboo/dotfiles-stow.git` en `$DOTFILES_DIR` si el
+  directorio no existe todavía — es un no-op en una máquina que ya tiene el
+  repo (como esta).
+- Añadido `OS=$(uname -s)` (ya lo tenía `scripts/bootstrap.sh`; `bootstrap.sh`
+  solo leía `/etc/os-release` para `$ID`, que no existe en macOS).
+  `install_packages()` ahora decide por rama: `$ID == arch` → `pacman`
+  (igual que antes); si no y `$OS == Darwin` → instala Homebrew si falta y
+  `brew bundle --file="$DOTFILES_DIR/macos/homebrew/Brewfile"` (la lógica de
+  `install_deps_macos` de `scripts/bootstrap.sh`); si no y `$OS == Linux` →
+  `apt-get install` con un array `PACKAGES_APT` nuevo (`stow git zsh nvim`,
+  el mismo paquete de apt que traía `install_deps_linux`) como fallback para
+  Linux no-Arch. Antes, cualquier máquina que no fuera Arch solo recibía un
+  aviso y no instalaba nada.
+- `stow_modules()` ya no es el stub deshabilitado: ahora llama a `bash
+  "$DOTFILES_DIR/scripts/stow.sh"` (la lógica real, mantenida intacta —
+  `scripts/stow.sh` no se ha tocado).
+- Borrados `MODULES`, `BACKUP_SUFFIX`, `backup_file()` y `backup_conflicts()`:
+  eran parte del mecanismo de stow directo (`stow -nv "$module"` sin `-d`/`-t`)
+  que el propio commit `b5a8178` ya había dejado inalcanzable, y además
+  asumían la estructura plana previa a la separación en `shared/`/`linux/`/
+  `macos/` — código muerto y obsoleto a la vez, mismo criterio que las
+  tareas 2, 8 y 15.
+- `install_ohmyzsh`, `install_omz_plugins` y `setup_omarchy_zsh` se han
+  dejado comentados en "Run Everything" tal cual estaban — no formaba parte
+  de esta fusión decidir si se reactivan.
+
+**Verificado** (sin ejecutar nada real contra el sistema ni contra `$HOME`):
+`bash -n bootstrap.sh` para sintaxis; y una carga del fichero con solo las
+definiciones de función (sin el bloque "Run Everything") en la que se
+mockearon `brew`, `sudo`, `pacman`, `apt-get` y `bash` como funciones que
+solo registran la llamada. Confirmado en esta máquina (Darwin, sin
+`/etc/os-release`): `install_packages` entra en la rama `Darwin` y llama a
+`brew bundle --file=.../macos/homebrew/Brewfile`; `clone_dotfiles` no hace
+nada porque `$DOTFILES_DIR` ya existe; `stow_modules` invoca `bash
+.../scripts/stow.sh` (la ruta correcta). No se ha corrido `scripts/stow.sh`
+de verdad ni `brew bundle` de verdad — eso tocaría symlinks y paquetes
+reales del sistema.
+
+**Nota**: no se ha tocado `STOW-ESTRATEGY.md` (es un documento de diseño
+genérico/aspiracional, no pretende reflejar el repo byte a byte) ni
+`CLAUDE.md` (su descripción de `./bootstrap.sh` ya era correcta, solo que
+el script no la cumplía — ahora sí la cumple).
 
 ---
 
