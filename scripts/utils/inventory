@@ -28,5 +28,5 @@ find "$DOTFILES/scripts" -maxdepth 2 -mindepth 2 -type f -perm -u+x ! -path "$DO
 		--query "$query" \
 		--ansi \
 		--prompt "script> " \
-		--preview "\"$DOTFILES/scripts/{}\" --help" \
+		--preview "$DOTFILES/scripts/{} --help" \
 		--preview-window "right:60%:wrap"
