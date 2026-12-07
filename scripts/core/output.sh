@@ -39,14 +39,6 @@ output::question() {
 	fi
 }
 
-output::answer_is_yes() {
-	if [[ ${1:-Y} =~ ^[Yy] ]]; then
-		return 0
-	fi
-
-	return 1
-}
-
 output::empty_line() { echo ''; }
 
 output::header() {
@@ -57,12 +49,4 @@ output::h1_without_margin() { output::write "${bold_blue}# $1${normal}"; }
 output::h1() {
 	output::empty_line
 	output::h1_without_margin "$1"
-}
-output::h2() {
-	output::empty_line
-	output::write "${bold_blue}## $1${normal}"
-}
-output::h3() {
-	output::empty_line
-	output::write "${bold_blue}### $1${normal}"
 }
