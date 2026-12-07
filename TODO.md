@@ -220,6 +220,19 @@ autocitado por `fzf` se concatenan en un único token válido para el shell.
 Reproducido el error exacto con `zsh -c` antes del fix y confirmado que
 desaparece después, para varios scripts incluidos los dos sin `docs::parse`.
 
+**Verificación final con `fzf` interactivo de verdad** (a petición del
+usuario, en vez de solo simular el comando): lanzado `inventory` dentro de
+una sesión real de `tmux` con TTY, enviando teclas reales y capturando la
+pantalla (`tmux send-keys` / `tmux capture-pane`). Confirmado:
+- Navegación con flechas (↑) actualiza el preview correctamente entre
+  `docker/connect`, `filesystem/count_files_recursive`, `github/subdomains`,
+  etc., sin ningún error.
+- Filtrado escribiendo texto (`git-status`, `sitemaps`) muestra el `--help`
+  correcto también para los dos scripts sin `docs::parse`.
+- Enter sobre `seo/sitemaps-extractor.sh` imprime su ruta relativa por
+  stdout y vuelve al prompt **sin ejecutar el script** (nada de
+  `curl`/`wget`).
+
 ---
 
 ## Completadas (heredadas de `TODO.md`)
