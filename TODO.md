@@ -207,6 +207,19 @@ excluido), el comando de preview sobre una entrada concreta
 (`git/amend --help`) y el pipe completo con `fzf --filter` (modo no
 interactivo, ya que `fzf` normal requiere una TTY).
 
+**Bug reportado por el usuario tras probarlo de verdad**: al moverse entre
+scripts, el preview fallaba con `zsh:1: no such file or directory`. Causa:
+`fzf` ya envuelve `{}` en comillas simples automáticamente (documentado en
+`man fzf`: "{} ... is replaced to the single-quoted string of the current
+line"), y el comando de preview lo envolvía *además* en comillas dobles
+manuales (`"$DOTFILES/scripts/{}"`) — el resultado final contenía comillas
+simples literales dentro de la ruta (`.../scripts/'git/amend'`), que no
+existe como fichero. Arreglado quitando las comillas manuales
+(`$DOTFILES/scripts/{} --help`): el prefijo sin comillas y el `{}`
+autocitado por `fzf` se concatenan en un único token válido para el shell.
+Reproducido el error exacto con `zsh -c` antes del fix y confirmado que
+desaparece después, para varios scripts incluidos los dos sin `docs::parse`.
+
 ---
 
 ## Completadas (heredadas de `TODO.md`)
