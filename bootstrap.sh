@@ -5,16 +5,7 @@ set -e
 # CONFIGURATION
 # -------------------------------------------------
 DOTFILES_DIR="$HOME/.dotfiles-stow"
-
-# These match your dotfiles modules
-MODULES=(
-    zsh
-    ghostty
-    nvim
-    zed
-    tmux
-    bash
-)
+OS=$(uname -s)
 
 # Arch packages needed for your setup
 PACKAGES_ARCH=(
@@ -26,15 +17,32 @@ PACKAGES_ARCH=(
 PACKAGES_AUR=(
 )
 
-BACKUP_SUFFIX=".bak.$(date +%s)"
+# Debian/Ubuntu packages (apt-get), fallback for non-Arch Linux
+PACKAGES_APT=(
+    stow
+    git
+    zsh
+    nvim
+)
 
 
 # -------------------------------------------------
-# Detect OS
+# Detect Linux distro (sets $ID on Arch, Debian, etc.)
 # -------------------------------------------------
 if [[ -f /etc/os-release ]]; then
     . /etc/os-release
 fi
+
+
+# -------------------------------------------------
+# Clone Dotfiles
+# -------------------------------------------------
+clone_dotfiles() {
+    if [[ ! -d "$DOTFILES_DIR" ]]; then
+        echo "📥 Cloning dotfiles into $DOTFILES_DIR…"
+        git clone https://github.com/srioboo/dotfiles-stow.git "$DOTFILES_DIR"
+    fi
+}
 
 
 # -------------------------------------------------
@@ -45,8 +53,14 @@ install_packages() {
 
     if [[ "$ID" == "arch" ]]; then
         sudo pacman -Syu --noconfirm "${PACKAGES_ARCH[@]}"
+    elif [[ "$OS" == "Darwin" ]]; then
+        command -v brew &>/dev/null || \
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        brew bundle --file="$DOTFILES_DIR/macos/homebrew/Brewfile"
+    elif [[ "$OS" == "Linux" ]]; then
+        sudo apt-get install -y "${PACKAGES_APT[@]}"
     else
-        echo "⚠️ This script is tuned for Omarchy (Arch)."
+        echo "⚠️ Unrecognized OS ($OS) — install dependencies manually."
     fi
 }
 
@@ -128,57 +142,22 @@ setup_omarchy_zsh() {
 
 
 # -------------------------------------------------
-# Backup Conflicts for Stow
-# -------------------------------------------------
-backup_file() {
-    local path="$1"
-    if [[ -e "$path" ]]; then
-        local backup="${path}${BACKUP_SUFFIX}"
-        echo "🔐 Backing up $path → $backup"
-        mv "$path" "$backup"
-    fi
-}
-
-backup_conflicts() {
-    local module="$1"
-    echo "🔍 Checking for conflicts in module: $module"
-
-    cd "$DOTFILES_DIR"
-
-    # Detect conflicts via stow dry-run
-    local conflicts
-    conflicts=$(stow -nv "$module" 2>&1 | grep -o "over existing target [^ ]*" | awk '{print $4}' || true)
-
-    for file in $conflicts; do
-        backup_file "$HOME/$file"
-    done
-}
-
-
-# -------------------------------------------------
 # Stow Dotfile Modules
 # -------------------------------------------------
 stow_modules() {
     echo "🔗 Stowing dotfile modules…"
-    echo "    has been deprecated!!, use scripts/stow.sh instead"
-    #cd "$DOTFILES_DIR"
-
-    #for module in "${MODULES[@]}"; do
-    #    backup_conflicts "$module"
-    #    echo "📁 Stowing $module"
-    #    stow "$module"
-    #done
-
+    bash "$DOTFILES_DIR/scripts/stow.sh"
 }
 
 
 # -------------------------------------------------
 # Run Everything
 # -------------------------------------------------
-echo "🚀 Bootstrapping your Omarchy + Zsh + Dotfiles environment…"
+echo "🚀 Bootstrapping your dotfiles environment…"
 
-#install_packages
-#install_aur_packages
+clone_dotfiles
+install_packages
+install_aur_packages
 #install_ohmyzsh
 #install_omz_plugins
 #setup_omarchy_zsh
