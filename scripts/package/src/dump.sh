@@ -1,25 +1,27 @@
 source "$DOTFILES/scripts/core/platform.sh"
 
+DUMPS_DIR="$DOTFILES/scripts/package/dumps"
+
 if platform::is_macos; then
-	HOMEBREW_DUMP_FILE_PATH="$DOTFILES/os/mac/brew/Brewfile"
+	HOMEBREW_DUMP_FILE_PATH="$DOTFILES/macos/homebrew/Brewfile"
 elif platform::is_linux; then
-	HOMEBREW_DUMP_FILE_PATH="$DOTFILES/os/linux/brew/Brewfile"
+	HOMEBREW_DUMP_FILE_PATH="$DUMPS_DIR/linux-Brewfile"
 fi
 
-APT_DUMP_FILE_PATH="$DOTFILES/os/linux/apt/packages.txt"
-CODE_DUMP_FILE_PATH="$DOTFILES/editors/code/extensions.txt"
-NPM_DUMP_FILE_PATH="$DOTFILES/langs/js/global_modules.txt"
-PACMAN_DUMP_FILE_PATH="$DOTFILES/os/linux/pacman/packages.txt"
-PYTHON_DUMP_FILE_PATH="$DOTFILES/langs/python/requirements.txt"
-SNAP_DUMP_FILE_PATH="$DOTFILES/os/linux/snap/packages.txt"
-VOLTA_DUMP_FILE_PATH="$DOTFILES/langs/js/volta_dependencies.txt"
-WINGET_DUMP_FILE_PATH="$DOTFILES/os/windows/winget.output"
+APT_DUMP_FILE_PATH="$DUMPS_DIR/apt-packages.txt"
+CODE_DUMP_FILE_PATH="$DUMPS_DIR/code-extensions.txt"
+NPM_DUMP_FILE_PATH="$DUMPS_DIR/npm-global_modules.txt"
+PACMAN_DUMP_FILE_PATH="$DUMPS_DIR/pacman-packages.txt"
+PYTHON_DUMP_FILE_PATH="$DUMPS_DIR/python-requirements.txt"
+SNAP_DUMP_FILE_PATH="$DUMPS_DIR/snap-packages.txt"
+VOLTA_DUMP_FILE_PATH="$DUMPS_DIR/volta-dependencies.txt"
+WINGET_DUMP_FILE_PATH="$DUMPS_DIR/winget.output"
 
 package::brew_dump() {
 	if platform::is_macos; then
-		mkdir -p "$DOTFILES/os/mac/brew"
+		mkdir -p "$DOTFILES/macos/homebrew"
 	else
-		mkdir -p "$DOTFILES/os/linux/brew"
+		mkdir -p "$DUMPS_DIR"
 	fi
 
 	brew bundle dump --file="$HOMEBREW_DUMP_FILE_PATH" --force
@@ -33,7 +35,7 @@ package::brew_import() {
 }
 
 package::apt_dump() {
-	mkdir -p "$DOTFILES/os/linux/apt"
+	mkdir -p "$DUMPS_DIR"
 
 	apt-mark showmanual >"$APT_DUMP_FILE_PATH"
 }
@@ -45,19 +47,17 @@ package::apt_import() {
 }
 
 package::code_dump() {
-	mkdir -p "$DOTFILES/editors/code"
+	mkdir -p "$DUMPS_DIR"
 
 	code --list-extensions >"$CODE_DUMP_FILE_PATH"
 }
 
 package::code_import() {
-	mkdir -p "$DOTFILES/editors/code"
-
 	xargs -I_ code --install-extension _ --force <"$CODE_DUMP_FILE_PATH"
 }
 
 package::snap_dump() {
-	mkdir -p "$DOTFILES/os/linux/snap"
+	mkdir -p "$DUMPS_DIR"
 
 	snap list | tail -n +2 | awk '{ print $1 }' >"$SNAP_DUMP_FILE_PATH"
 }
@@ -69,7 +69,7 @@ package::snap_import() {
 }
 
 package::python_dump() {
-	mkdir -p "$DOTFILES/langs/python"
+	mkdir -p "$DUMPS_DIR"
 
 	pip3 freeze >"$PYTHON_DUMP_FILE_PATH"
 }
@@ -81,9 +81,9 @@ package::python_import() {
 }
 
 package::npm_dump() {
-	mkdir -p "$DOTFILES/langs/js"
+	mkdir -p "$DUMPS_DIR"
 
-	ls -1 $HOMEBREW_PREFIX/lib/node_modules | grep -v npm >"$NPM_DUMP_FILE_PATH"
+	ls -1 "${HOMEBREW_PREFIX:-/usr/local}/lib/node_modules" | grep -v npm >"$NPM_DUMP_FILE_PATH"
 }
 
 package::npm_import() {
@@ -93,7 +93,7 @@ package::npm_import() {
 }
 
 package::volta_dump() {
-	mkdir -p "$DOTFILES/langs/js"
+	mkdir -p "$DUMPS_DIR"
 
 	volta list all --format plain | awk '{print $2}' >"$VOLTA_DUMP_FILE_PATH"
 }
@@ -105,7 +105,7 @@ package::volta_import() {
 }
 
 package::winget_dump() {
-	mkdir -p "$DOTFILES/os/windows"
+	mkdir -p "$DUMPS_DIR"
 
 	winget.exe export -o "$WINGET_DUMP_FILE_PATH" >/dev/null 2>&1
 }
@@ -114,7 +114,7 @@ package::winget_import() {
 	winget.exe import -i "$WINGET_DUMP_FILE_PATH"
 }
 package::pacman_dump() {
-	mkdir -p "$DOTFILES/os/linux/pacman"
+	mkdir -p "$DUMPS_DIR"
 
 	pacman -Qm | awk '{print $1}' >"$PACMAN_DUMP_FILE_PATH"
 }

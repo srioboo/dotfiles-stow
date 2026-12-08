@@ -3,7 +3,8 @@
 Lista de tareas pendientes del repo, ordenadas por prioridad — abordar de
 arriba a abajo. Incluye la auditoría de dependencias de terceros en
 `scripts/core/` (sesión 2026-12-06), la auditoría de convenciones con el
-skill `audit-scripts` (sesión 2026-12-07) y las tareas heredadas del antiguo
+skill `audit-scripts` (sesión 2026-12-07), los hallazgos derivados resueltos
+en sesión 2026-12-08 (tareas 18-20) y las tareas heredadas del antiguo
 `TODO.md`.
 
 ## 1. [x] Arreglar `script::depends_on`
@@ -693,6 +694,148 @@ reales del sistema.
 genérico/aspiracional, no pretende reflejar el repo byte a byte) ni
 `CLAUDE.md` (su descripción de `./bootstrap.sh` ya era correcta, solo que
 el script no la cumplía — ahora sí la cumple).
+
+## 18. [x] `$HOMEBREW_BUNDLE_FILE_PATH` sin definir en `sync_dotfiles`/`export`
+
+**Dónde**: `scripts/utils/sync_dotfiles`, `scripts/package/export`.
+
+**Hallazgo**: `$HOMEBREW_BUNDLE_FILE_PATH` se usaba en 4 sitios (3 en
+`sync_dotfiles`, 1 en `export`) sin definirse en ningún sitio del repo —
+confirmado con `grep -rn` que no hay ningún `export HOMEBREW_BUNDLE_FILE_PATH=`
+ni en `_main.sh` ni en ningún `.zshrc`/config de `shared/`, `macos/`,
+`linux/`. Con `set -euo pipefail` activo en ambos scripts, esto no es un
+riesgo teórico: verificado (`bash -c 'set -euo pipefail; echo
+"$HOMEBREW_BUNDLE_FILE_PATH"'` → `unbound variable`, exit 1) que ambos
+scripts abortaban en la primera línea que toca `brew bundle`, antes de
+hacer nada útil — **`sync_dotfiles` y `export` estaban rotos al 100%**.
+
+Durante la verificación de `export` apareció el mismo patrón de ruta rota
+que ya afectaba a la tarea 19 pero en otro fichero: `pip freeze
+>"$DOTFILES/langs/python/requirements.txt"` y `ls -1
+/usr/local/lib/node_modules | grep -v npm >"$DOTFILES/langs/js/global_modules.txt"`
+apuntaban a `$DOTFILES/langs/...`, directorio que tampoco existe.
+
+**Resuelto**: en `sync_dotfiles`, las 3 llamadas a `brew bundle` ahora usan
+directamente `"$DOTFILES/macos/homebrew/Brewfile"` — el Brewfile real,
+versionado y ya en uso por `bootstrap.sh` desde la tarea 17 (y symlinkeado
+a `~/Brewfile` vía `stow.sh`), en vez de una variable de entorno fantasma.
+En `export`, la línea de `brew bundle dump` se corrigió igual, y las dos
+líneas de `langs/` se redirigieron a `$DOTFILES/scripts/package/dumps/`
+(directorio nuevo, no gestionado por stow, creado con `mkdir -p` antes de
+escribir) — la misma convención adoptada en la tarea 19 para que `dump`/
+`export` conviven en un único sitio real en vez de cada uno inventando su
+propia jerarquía rota.
+
+**Verificado**: `bash -n` en ambos ficheros, y `--help` real de los dos
+(seguro, `docs::parse` intercepta antes de cualquier lógica) confirmando
+`exit 0` sin pedir nada a `brew`/`pip`/`npm`. No se ha ejecutado ningún
+`brew bundle`/`pip freeze`/`ls node_modules` real contra el sistema.
+
+## 19. [x] `scripts/package/src/dump.sh` apunta a `os/`, `langs/`, `editors/`
+
+**Dónde**: `scripts/package/src/dump.sh` (consumido por `scripts/package/dump`
+e `import`).
+
+**Hallazgo**: confirmado que `os/`, `langs/` y `editors/` no existen en
+ningún sitio del repo (solo `shared/`, `macos/`, `linux/`, `docs/`, `tmux/`,
+`42-dotfiles/`, `scripts/`). A diferencia de la tarea 18, esto no fallaba:
+cada función (`package::brew_dump`, `package::apt_dump`,
+`package::code_dump`, etc.) hacía su propio `mkdir -p` del directorio
+destino antes de escribir, así que ejecutar `dump` habría **creado en
+silencio** una jerarquía `os/mac/brew/`, `os/linux/apt/`, `editors/code/`,
+`langs/python/`, `langs/js/` nueva y paralela a la estructura real del
+repo, duplicando además el propósito del `Brewfile` ya gestionado en
+`macos/homebrew/Brewfile`.
+
+**Hallazgo adicional durante la verificación**: `package::npm_dump` usaba
+`$HOMEBREW_PREFIX` (`ls -1 $HOMEBREW_PREFIX/lib/node_modules`), variable que
+tampoco se define en ningún sitio del repo — mismo patrón que la tarea 18.
+Bajo `set -euo pipefail` (activo en `scripts/package/dump`), esto abortaría
+con "unbound variable" en el camino `npm` sin `volta` instalado. Verificado
+con el mismo método que la tarea 18 (`bash -c 'set -euo pipefail; echo
+"$HOMEBREW_PREFIX"'` → `unbound variable`).
+
+**Resuelto**: introducida `DUMPS_DIR="$DOTFILES/scripts/package/dumps"` —
+directorio nuevo, no gestionado por stow (igual que el resto de `scripts/`),
+que sirve de destino único para todos los volcados que no tienen ya un
+sitio real en el repo:
+
+- `HOMEBREW_DUMP_FILE_PATH`: en macOS, redirigido al Brewfile real y
+  versionado `$DOTFILES/macos/homebrew/Brewfile` (mismo que la tarea 18,
+  unifica `dump`/`export`/`sync_dotfiles`/`bootstrap.sh` en un único
+  fichero); en Linux (sin paquete `linux/homebrew` equivalente hoy),
+  `$DUMPS_DIR/linux-Brewfile`.
+- `APT_DUMP_FILE_PATH`, `CODE_DUMP_FILE_PATH`, `NPM_DUMP_FILE_PATH`,
+  `PACMAN_DUMP_FILE_PATH`, `PYTHON_DUMP_FILE_PATH`, `SNAP_DUMP_FILE_PATH`,
+  `VOLTA_DUMP_FILE_PATH`, `WINGET_DUMP_FILE_PATH`: todos bajo `$DUMPS_DIR`,
+  con un `mkdir -p "$DUMPS_DIR"` por función `*_dump` (antes cada una creaba
+  un directorio distinto; ahora todas apuntan al mismo, sin cambiar el
+  comportamiento de ninguna).
+- `$HOMEBREW_PREFIX` en `package::npm_dump` cambiado a
+  `"${HOMEBREW_PREFIX:-/usr/local}"` — mismo valor de siempre cuando la
+  variable sí está definida (p.ej. tras `brew shellenv` en una sesión
+  interactiva), pero ya no aborta cuando no lo está.
+- Quitado el `mkdir -p` redundante de `package::code_import` (solo lee
+  `$CODE_DUMP_FILE_PATH`, nunca necesitó crear su directorio).
+
+**Verificado**: `bash -n` sobre `dump.sh`; `source`ado de forma aislada
+(`DOTFILES=... bash -c 'source dump.sh; echo $HOMEBREW_DUMP_FILE_PATH'`)
+confirmando que resuelve a `$DOTFILES/macos/homebrew/Brewfile` en esta
+máquina (Darwin); y `--help` real de `scripts/package/dump` e `import`
+(seguro, `docs::parse` intercepta antes de cualquier lógica). No se ha
+ejecutado ningún `brew bundle`/`apt-mark`/`pip3 freeze`/etc. real.
+
+## 20. [x] `[ utils::is_mac ]` nunca llama a la función — condición siempre falsa/verdadera
+
+**Dónde**: `42-dotfiles/config/zsh/source-tools.sh` (el fichero realmente
+sourceado por el `.zshrc` en uso) y `macos/zsh/source-tools.sh` (duplicado
+byte a byte, encontrado durante la verificación).
+
+**Hallazgo**: en `source_nvm()`, `if [ utils::is_mac ]; then ...` y en
+`source_brew()`, `if [ ! utils::is_mac ]; then ...` — a ambos les falta la
+sustitución de comando (`$(...)`). `[ utils::is_mac ]` no ejecuta la
+función `utils::is_mac` (definida en `shared/bin/.local/bin/_utils.sh` como
+`[[ "$(uname)" = "Darwin" ]]`): `[ STRING ]` con un único argumento
+no vacío es simplemente un test de "string no vacío", así que la condición
+es **siempre verdadera** en `source_nvm` y **siempre falsa** en
+`source_brew`, en cualquier sistema operativo, sin mirar nunca el resultado
+real de `uname`.
+
+- `source_nvm()`: siempre toma la rama de macOS
+  (`NVM_DIR="/opt/homebrew/opt/nvm"`), nunca la de `$HOME/.nvm`. Hoy es
+  inofensivo porque este fichero solo se sourcea en la máquina macOS real
+  del usuario, pero la rama `else` quedaría inalcanzable si este mismo
+  `.zshrc` se usara alguna vez en Linux.
+- `source_brew()`: el cuerpo (`eval "$(/home/linuxbrew/.linuxbrew/bin/brew
+  shellenv)"`) nunca se ejecuta, en ningún sistema operativo.
+
+**Hallazgo colateral, más relevante**: investigando dónde se sourcea
+`macos/zsh/source-tools.sh` para confirmar el impacto real, apareció que
+**nunca se sourcea** — `macos/zsh/.zshrc` (el `.zshrc` real, symlinkeado a
+`~/.zshrc`) sourcea en su lugar `$DOTFILES_42_CONFIG/zsh/source-tools.sh`,
+es decir, el fichero gemelo dentro de `42-dotfiles/` (confirmado también
+que `42-dotfiles/config/zsh/zshrc` sourcea ese mismo fichero co-ubicado).
+`macos/zsh/source-tools.sh` es un duplicado huérfano — mismo patrón que
+`dot.sh`/`registry.sh` de las tareas 2 y 8 — mientras que el fichero que de
+verdad importa para el shell interactivo del usuario está en
+`42-dotfiles/`, directorio que `CLAUDE.md` describe como "School (42)
+environment configs (not managed by stow.sh)" pero que en la práctica
+también sirve de librería de funciones para el `.zshrc` personal de macOS.
+
+**Resuelto**: corregido `[ utils::is_mac ]` → `utils::is_mac` y
+`[ ! utils::is_mac ]` → `! utils::is_mac` en
+`42-dotfiles/config/zsh/source-tools.sh` (el fichero realmente en uso).
+Borrado `macos/zsh/source-tools.sh` (duplicado confirmado sin ningún
+caller).
+
+**Verificado**: `zsh -n` sobre el fichero corregido; aislado el mecanismo
+(`bash -c 'utils::is_mac() { [[ "$(uname)" = "Darwin" ]]; }; if
+utils::is_mac; then echo "mac branch"; else echo "else branch"; fi'` →
+`mac branch` en esta máquina Darwin, confirmando que ahora sí se evalúa el
+resultado real de la función). No se ha abierto una sesión nueva de shell
+para los efectos de verdad (`source_nvm`/`source_brew` tocan `$PATH`/
+variables de entorno de la sesión interactiva), evitando tocar el entorno
+de esta sesión.
 
 ---
 

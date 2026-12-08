@@ -21,7 +21,7 @@ function source_bun() {
 function source_nvm() {
   # export NVM_DIR=~/.nvm
   #	[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-  if [ utils::is_mac ]; then
+  if utils::is_mac; then
     export NVM_DIR="/opt/homebrew/opt/nvm"
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"                                       # This loads nvm
     [ -s "$NVM_DIR/etc/bash_completion.d/nvm" ] && \. "$NVM_DIR/etc/bash_completion.d/nvm" # This loads nvm bash_completion
@@ -50,7 +50,7 @@ function source_cargo() {
 
 # brew
 function source_brew() {
-  if [ ! utils::is_mac ]; then
+  if ! utils::is_mac; then
     eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
   fi
 }

@@ -15,11 +15,11 @@ docs::parse "$@"
 cd "$DOTFILES" || exit
 
 brew services stop --all
-brew bundle dump --file="$HOMEBREW_BUNDLE_FILE_PATH" --force
+brew bundle dump --file="$DOTFILES/macos/homebrew/Brewfile" --force
 
 git pull --rebase --autostash
 
-brew bundle cleanup --file="$HOMEBREW_BUNDLE_FILE_PATH" --force
-brew bundle install --file="$HOMEBREW_BUNDLE_FILE_PATH"
+brew bundle cleanup --file="$DOTFILES/macos/homebrew/Brewfile" --force
+brew bundle install --file="$DOTFILES/macos/homebrew/Brewfile"
 
 echo 'Done! 👯‍'
