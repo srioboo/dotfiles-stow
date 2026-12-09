@@ -577,7 +577,7 @@ existen, que `git::is_in_repo`/`log::note` siguen presentes, y que
 `scripts/github/top_stargazers` (tres scripts que dependen de `_main.sh`
 a través de rutas distintas) para confirmar que nada se rompió.
 
-## 16. [ ] ShellCheck no está instalado en este entorno
+## 16. [x] ShellCheck no está instalado en este entorno
 
 **Dónde**: entorno de desarrollo (no es un bug del repo).
 
@@ -587,10 +587,13 @@ binario no está instalado. El resto de comprobaciones (shebangs, strict
 mode, `docs::parse`, código muerto, atribución) sí se hicieron y no
 dependían de él.
 
-**Sugerencia**: `brew install shellcheck` (macOS) / `pacman -S shellcheck`
-(Omarchy), y repetir la pasada de `audit-scripts`. Tener en cuenta que
-ShellCheck no entiende sintaxis zsh — `scripts/filesystem/short_pwd` debe
-excluirse de esa pasada (ver `audit-scripts/SKILL.md`).
+**Resuelto**: instalado con `brew install shellcheck` (v0.12.0). Repetida
+la pasada de `audit-scripts` sobre las tres poblaciones de scripts
+(`scripts/<contexto>/*`, `scripts/core/*.sh`, `shared/bin/.local/bin/*` +
+`lib/*.sh`), excluyendo `scripts/filesystem/short_pwd` (zsh, no bash —
+ShellCheck no lo entiende). Los hallazgos de la pasada en sí (309 avisos)
+se documentan en la tarea 21, separados de esta tarea porque esta era solo
+sobre la falta del binario.
 
 ## 17. [x] Tres mecanismos de bootstrap distintos y en conflicto
 
@@ -836,6 +839,114 @@ resultado real de la función). No se ha abierto una sesión nueva de shell
 para los efectos de verdad (`source_nvm`/`source_brew` tocan `$PATH`/
 variables de entorno de la sesión interactiva), evitando tocar el entorno
 de esta sesión.
+
+## 21. [ ] Hallazgos de la primera pasada de ShellCheck (sin aplicar)
+
+**Dónde**: `scripts/<contexto>/*` (78 ficheros), `scripts/core/*.sh`,
+`shared/bin/.local/bin/*` + `lib/*.sh` (excluido `scripts/filesystem/short_pwd`,
+zsh).
+
+**Nota**: a petición del usuario, esta tarea queda como **informe sin
+aplicar** — ningún fichero se ha tocado todavía. 309 avisos en total
+(1 error crítico de verdad, un puñado de errores/warnings reales, el resto
+falsos positivos esperados o estilo de baja prioridad).
+
+### 21.1 — Crítico: `lib/_colors.sh` usa `::` en nombres de variable (no funciona)
+
+**Dónde**: `shared/bin/.local/bin/lib/_colors.sh`, consumido por
+`lib/_validation.sh`, `lib/_fs.sh`, `lib/_utils.sh` y el entry point real
+`bin/dot-install`.
+
+**Hallazgo**: todas las "variables" de esta librería están nombradas
+`colors::red`, `colors::nc`, `colors::warning`, etc. Bash **no permite `:`
+en el nombre de una variable en una asignación** — `colors::red=""` no es
+una asignación de variable, es un intento de ejecutar un comando llamado
+literalmente `colors::red=`. Confirmado ejecutándolo de verdad:
+
+```
+$ bash -c 'source lib/_colors.sh; echo "RESULT=[${colors::red}]END"'
+lib/_colors.sh: line 129: colors::warning=WARNING:: command not found
+RESULT=[]END
+```
+
+ShellCheck lo marca 84 veces como `SC2276` ("interpreted as a command name
+containing '='") — el código más repetido de toda la auditoría — y además
+`SC2154` ("colors is referenced but not assigned") en los tres ficheros
+que consumen `${colors::error}`/`${colors::blue}`/`${colors::nc}` para sus
+mensajes de error/warning/ok, más en `bin/dot-install` mismo. En la
+práctica: cada mensaje coloreado de esa librería sale vacío (sin color ni
+texto de prefijo) y cada vez que se sourcea `_colors.sh` imprime 32 líneas
+de "command not found" por stderr. Mismo patrón de bug que la tarea 20
+(`[ utils::is_mac ]`), pero con variables en vez de un test, y con mayor
+impacto porque sí hay un entry point real (`bin/dot-install`) que depende
+de ello.
+
+**Pendiente de decidir**: cómo renombrar (p.ej. `COLORS_RED`/`colors_red`
+en vez de `colors::red`, ya que `::` solo funciona para nombres de
+*función* en bash, no de variable) — afecta a ~60 líneas en 4 ficheros.
+
+### 21.2 — Errores reales (no falsos positivos)
+
+- **`scripts/seo/sitemaps-extractor.sh:24`** (`SC2328`) —
+  `` ALL_SITEMAPS=`grep "Sitemap" temp.txt | awk ... > sitemaps.txt` `` —
+  la redirección `>` dentro de los backticks se lleva la salida antes de
+  que la asignación la capture; `$ALL_SITEMAPS` queda siempre vacío
+  (y además nunca se usa, `SC2034` lo confirma).
+- **`shared/bin/.local/bin/dot-file-creation.sh:7,18`** (`SC2045`) —
+  `for file in $(ls *.txt)` en `show_files_extensions`/
+  `create_file_with_extension`: frágil con nombres con espacios/símbolos;
+  usar el glob directamente (`for file in *.txt`).
+- **`shared/bin/.local/bin/_colors.sh:121`** (la vieja, plana, distinta de
+  `lib/_colors.sh`) — `print_all()` hace
+  `echo "${color}tput setaf $x${reset}"`, pero `$reset` no existe en todo
+  el fichero (el reset real se llama `$NC`) — el color nunca se resetea al
+  imprimir la paleta de prueba.
+- **`shared/bin/.local/bin/dot-install.sh:48`** (`SC1083`) —
+  `.../snippets/{language}.json` sin comillas y sin loop: `{language}` es
+  literal, nunca se expande a ningún lenguaje real — parece un bucle "por
+  cada lenguaje" que quedó sin implementar.
+
+### 21.3 — Falsos positivos esperados (candidatos a `# shellcheck disable` inline, no a arreglo)
+
+- **`SC2154`** ×7 en `scripts/share/qr`, `scripts/mysql/truncate_database`,
+  `scripts/image/optimize` (×2), `scripts/github/top_stargazers`,
+  `scripts/git/git-co`, `scripts/filesystem/ddd` — todas usan una
+  variable (`$contents`, `$database_name`, `$filename`, `$repo`, `$thing`,
+  `$path`) que `docs::parse` inyecta dinámicamente a partir de la línea
+  `##? Usage:` del propio script — invisible para ShellCheck porque la
+  asignación ocurre dentro de una función sourceada, con el nombre
+  calculado en tiempo de ejecución.
+- **`SC1083`** en `scripts/git/git-status-report.sh:170` — `@{u}` es
+  sintaxis de revisión de git (atajo de upstream), no de bash; ShellCheck
+  no distingue que está dentro de un argumento a `git rev-parse`, no en
+  código shell.
+
+### 21.4 — Código muerto detectado de pasada (en la `_colors.sh` vieja y plana)
+
+**Hallazgo**: `$NOTE`, `$TEST_COLORS`, `$BGREEN`, `$BMAGENTA`, `$B_RED`
+(declaradas en `shared/bin/.local/bin/_colors.sh`, la plana, no la de
+`lib/`) no tienen ningún caller en todo el repo — confirmado con `grep -rn`
+fuera del propio fichero. `$WARNING`/`$OK`/`$ERROR` en cambio sí se usan
+(`42-dotfiles/config/zsh/source-tools.sh` y `shared/bin/.local/bin/dot-install.sh`),
+así que no son candidatas a borrado. `$B_RED=""` además parece un typo: la
+variable que de verdad se construye y usa es `$BRED` (sin guion bajo),
+nunca `$B_RED`.
+
+### 21.5 — Resto: estilo/info de baja prioridad (no itemizado línea a línea)
+
+~84 `SC2086` (variables sin comillas) repartidas en 27 ficheros,
+concentradas en `shared/bin/.local/bin/dot-install.sh` (21) y
+`scripts/git/effort` (17); resto disperso en `SC2155`
+("declare and assign separately"), `SC2006` (backticks en vez de `$(...)`),
+`SC2196`/`SC2162`/`SC2059`/`SC2329`/etc. — avisos de estilo sin riesgo de
+comportamiento, mismo patrón repetido muchas veces en el repo heredado del
+framework "dotly"/42.
+
+**Sugerencia**: cuando se decida abordar esta tarea, empezar por 21.1
+(único hallazgo con impacto real confirmado hoy), luego 21.2, documentar
+21.3 con comentarios inline, decidir 21.4 (¿borrar o dejar como
+placeholders?), y dejar 21.5 para una pasada de limpieza de estilo aparte
+si se considera que merece la pena el esfuerzo.
 
 ---
 
