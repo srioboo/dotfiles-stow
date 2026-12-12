@@ -998,7 +998,7 @@ esos 5 ficheros.
 - Verificado: `bash -n` correcto en los 7 ficheros y 0 avisos
   SC2154/SC1083.
 
-### 21.4 — Código muerto detectado de pasada (en la `_colors.sh` vieja y plana)
+### 21.4 — [x] Código muerto detectado de pasada (en la `_colors.sh` vieja y plana)
 
 **Hallazgo**: `$NOTE`, `$TEST_COLORS`, `$BGREEN`, `$BMAGENTA`, `$B_RED`
 (declaradas en `shared/bin/.local/bin/_colors.sh`, la plana, no la de
@@ -1010,6 +1010,15 @@ borrado. `$OK`/`$ERROR` solo las usaba `dot-install.sh`, borrado el
 así que ahora **también** quedan sin uso. `$B_RED=""` además parece un typo: la
 variable que de verdad se construye y usa es `$BRED` (sin guion bajo),
 nunca `$B_RED`.
+
+**Resuelto** (sesión 2026-12-12): borradas `$B_RED`, `$OK`, `$ERROR`, `$NOTE`,
+`$BGREEN`, `$BMAGENTA` y `TEST_COLORS=$(print_colors)`. También `$BRED` y
+`$BBLUE`, que solo servían para construir `$ERROR`/`$NOTE`. Se quedan
+`$WARNING` (+ `$BORANGE`), `print_colors` (lo usa `dot-test.sh`) y el resto
+de colores base. Efecto extra: `source-tools.sh` carga este fichero en cada
+zsh interactiva, y `TEST_COLORS` abría una subshell en cada arranque.
+Verificado en bash y zsh: `$WARNING` sigue saliendo con color y
+`print_colors` funciona.
 
 ### 21.5 — Resto: estilo/info de baja prioridad (no itemizado línea a línea)
 

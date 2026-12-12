@@ -6,7 +6,6 @@ UNDERLINE=""
 
 # colors variables
 RED=""
-B_RED=""
 GREEN=""
 ORANGE=""
 NAVY=""
@@ -28,9 +27,6 @@ WHITE_BG=""
 
 # messages colors variables
 WARNING=""
-OK=""
-ERROR=""
-NOTE=""
 
 # function to activate colors
 activate_color() {
@@ -87,15 +83,8 @@ activate_color() {
 		WHITE_BG='\033[1;47m'
 	fi
 
-	BRED="${BOLD}${RED}"
-	BGREEN="${BOLD}${GREEN}"
 	BORANGE="${BOLD}${ORANGE}"
-	BMAGENTA="${BOLD}${MAGENTA}"
-	BBLUE="${BOLD}${NAVY}"
 	WARNING="${BORANGE}WARNING:${NC}"
-	OK="${GREEN}OK:${NC}"
-	ERROR="${BRED}ERROR:${NC}"
-	NOTE="${BBLUE}NOTE:${NC}"
 }
 
 # print colors
@@ -110,8 +99,6 @@ print_colors() {
 	echo -e "${MAGENTA}MAGENTA${NC}		${MAGENTA_BG}MAGENTA_BG${NC}"
 	echo -e "${GRAY}GRAY${NC}		${WHITE}WHITE${NC}		${GRAY_BG}GRAY_BG${NC}		${WHITE_BG}WHITE_BG${NC}"
 }
-
-TEST_COLORS=$(print_colors)
 
 print_all() {
 	x=1
