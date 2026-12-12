@@ -17,9 +17,11 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
+# shellcheck disable=SC2154 # $filename is set by docs::parse from the ##? Usage line
 original_filename=$(echo "$filename" | sed 's/\(.*\)\./\1.original./')
 extra_options=""
 
+# shellcheck disable=SC2154 # $thumb is set by docs::parse from the ##? Usage line
 if $thumb; then
   extra_options="$extra_options --size=250"
 fi

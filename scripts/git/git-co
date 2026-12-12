@@ -12,4 +12,5 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
+# shellcheck disable=SC2154 # $thing is set by docs::parse from the ##? Usage line
 git checkout $thing

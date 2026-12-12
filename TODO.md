@@ -968,7 +968,7 @@ esos 5 ficheros.
   (ver `MIGRATION_GUIDE.md`), que no enlaza snippets, y `42-dotfiles/` se
   está retirando poco a poco.
 
-### 21.3 — Falsos positivos esperados (candidatos a `# shellcheck disable` inline, no a arreglo)
+### 21.3 — [x] Falsos positivos esperados (candidatos a `# shellcheck disable` inline, no a arreglo)
 
 - **`SC2154`** ×7 en `scripts/share/qr`, `scripts/mysql/truncate_database`,
   `scripts/image/optimize` (×2), `scripts/github/top_stargazers`,
@@ -982,6 +982,21 @@ esos 5 ficheros.
   sintaxis de revisión de git (atajo de upstream), no de bash; ShellCheck
   no distingue que está dentro de un argumento a `git rev-parse`, no en
   código shell.
+
+**Resuelto** (sesión 2026-12-12):
+- `SC2154`: comprobado en cada script que la variable sale de su línea
+  `##? Usage:` (o de la opción `--thumb` en `optimize`). Añadido
+  `# shellcheck disable=SC2154 # $<var> is set by docs::parse from the ##? Usage line`
+  justo encima del primer uso. ShellCheck solo avisa en la primera
+  referencia, así que basta con una directiva por variable, y no se
+  desactiva SC2154 en todo el fichero (los avisos reales seguirían
+  saliendo).
+- `SC1083`: en vez de silenciarlo, `@{u}` → `'@{u}'` (es lo que recomienda
+  ShellCheck; para git es idéntico). Verificado que
+  `git rev-parse --abbrev-ref --symbolic-full-name '@{u}'` sigue
+  devolviendo el upstream.
+- Verificado: `bash -n` correcto en los 7 ficheros y 0 avisos
+  SC2154/SC1083.
 
 ### 21.4 — Código muerto detectado de pasada (en la `_colors.sh` vieja y plana)
 

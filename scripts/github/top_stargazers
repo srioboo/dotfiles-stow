@@ -17,6 +17,7 @@ docs::parse "$@"
 
 log::warning "This could take a while!"
 
+# shellcheck disable=SC2154 # $repo is set by docs::parse from the ##? Usage line
 repo_name=${repo/\//_}
 path="$(mktemp -d -t gh_repo_stargazers)/$repo_name.csv"
 

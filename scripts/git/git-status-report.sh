@@ -167,7 +167,7 @@ for repo in "${REPOS[@]}"; do
   untracked_count="$(git ls-files --others --exclude-standard 2>/dev/null | wc -l | tr -d ' ')"
 
   # Estado respecto al remoto (push/pull pendientes)
-  upstream="$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null)"
+  upstream="$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)"
   push_pending=0
   pull_pending=0
   remote_info=""

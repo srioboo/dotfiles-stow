@@ -12,6 +12,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
+# shellcheck disable=SC2154 # $path is set by docs::parse from the ##? Usage line
 mkdir -p "$path/application"
 mkdir -p "$path/domain"
 mkdir -p "$path/infrastructure"
