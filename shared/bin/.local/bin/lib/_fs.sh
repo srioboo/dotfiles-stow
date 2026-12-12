@@ -17,20 +17,20 @@ fs::create_symlink() {
 	local target="$2"
 	
 	if [[ -z "$source" ]] || [[ -z "$target" ]]; then
-		echo -e "${colors::error} Missing arguments for fs::create_symlink"
+		echo -e "${COLORS_ERROR} Missing arguments for fs::create_symlink"
 		return 1
 	fi
 	
 	# Check if source exists
 	if [[ ! -e "$source" ]]; then
-		echo -e "${colors::error} Source does not exist: ${colors::blue}$source${colors::nc}"
+		echo -e "${COLORS_ERROR} Source does not exist: ${COLORS_BLUE}$source${COLORS_NC}"
 		return 1
 	fi
 	
 	# Remove existing target if it exists
 	if [[ -L "$target" ]] || [[ -e "$target" ]]; then
 		rm -f "$target" || {
-			echo -e "${colors::error} Could not remove existing target: ${colors::blue}$target${colors::nc}"
+			echo -e "${COLORS_ERROR} Could not remove existing target: ${COLORS_BLUE}$target${COLORS_NC}"
 			return 1
 		}
 	fi
@@ -39,17 +39,17 @@ fs::create_symlink() {
 	local target_dir="$(dirname "$target")"
 	if [[ ! -d "$target_dir" ]]; then
 		mkdir -p "$target_dir" || {
-			echo -e "${colors::error} Could not create directory: ${colors::blue}$target_dir${colors::nc}"
+			echo -e "${COLORS_ERROR} Could not create directory: ${COLORS_BLUE}$target_dir${COLORS_NC}"
 			return 1
 		}
 	fi
 	
 	# Create the symlink
 	if ln -sf "$source" "$target"; then
-		echo -e "${colors::ok} Symlink created: ${colors::blue}$target${colors::nc} -> ${colors::green}$source${colors::nc}"
+		echo -e "${COLORS_OK} Symlink created: ${COLORS_BLUE}$target${COLORS_NC} -> ${COLORS_GREEN}$source${COLORS_NC}"
 		return 0
 	else
-		echo -e "${colors::error} Failed to create symlink: ${colors::blue}$target${colors::nc}"
+		echo -e "${COLORS_ERROR} Failed to create symlink: ${COLORS_BLUE}$target${COLORS_NC}"
 		return 1
 	fi
 }
@@ -60,15 +60,15 @@ fs::remove_symlink() {
 	local link="$1"
 	
 	if [[ ! -L "$link" ]]; then
-		echo -e "${colors::warning} Not a symlink: ${colors::blue}$link${colors::nc}"
+		echo -e "${COLORS_WARNING} Not a symlink: ${COLORS_BLUE}$link${COLORS_NC}"
 		return 1
 	fi
 	
 	if rm -f "$link"; then
-		echo -e "${colors::ok} Symlink removed: ${colors::blue}$link${colors::nc}"
+		echo -e "${COLORS_OK} Symlink removed: ${COLORS_BLUE}$link${COLORS_NC}"
 		return 0
 	else
-		echo -e "${colors::error} Failed to remove symlink: ${colors::blue}$link${colors::nc}"
+		echo -e "${COLORS_ERROR} Failed to remove symlink: ${COLORS_BLUE}$link${COLORS_NC}"
 		return 1
 	fi
 }
@@ -84,10 +84,10 @@ fs::ensure_dir() {
 	
 	if [[ ! -d "$dir" ]]; then
 		if mkdir -p "$dir"; then
-			echo -e "${colors::ok} Directory created: ${colors::blue}$dir${colors::nc}"
+			echo -e "${COLORS_OK} Directory created: ${COLORS_BLUE}$dir${COLORS_NC}"
 			return 0
 		else
-			echo -e "${colors::error} Failed to create directory: ${colors::blue}$dir${colors::nc}"
+			echo -e "${COLORS_ERROR} Failed to create directory: ${COLORS_BLUE}$dir${COLORS_NC}"
 			return 1
 		fi
 	fi
@@ -150,7 +150,7 @@ fs::backup() {
 	local backup="${file}.backup"
 	
 	if [[ ! -e "$file" ]]; then
-		echo -e "${colors::warning} File does not exist: ${colors::blue}$file${colors::nc}"
+		echo -e "${COLORS_WARNING} File does not exist: ${COLORS_BLUE}$file${COLORS_NC}"
 		return 1
 	fi
 	
@@ -162,10 +162,10 @@ fs::backup() {
 	done
 	
 	if cp -p "$file" "$backup"; then
-		echo -e "${colors::ok} Backup created: ${colors::blue}$backup${colors::nc}"
+		echo -e "${COLORS_OK} Backup created: ${COLORS_BLUE}$backup${COLORS_NC}"
 		return 0
 	else
-		echo -e "${colors::error} Failed to backup file: ${colors::blue}$file${colors::nc}"
+		echo -e "${COLORS_ERROR} Failed to backup file: ${COLORS_BLUE}$file${COLORS_NC}"
 		return 1
 	fi
 }

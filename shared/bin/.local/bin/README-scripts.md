@@ -48,7 +48,7 @@ All functions use namespace prefix for clarity:
 |------|---------|---------|
 | Public function | `namespace::function` | `colors::init()` |
 | Private function | `namespace::_function` | `colors::_init_tput()` |
-| Variable | `namespace::var_name` | `colors::red` |
+| Variable | `NAMESPACE_VAR_NAME` (`::` is only valid in function names) | `COLORS_RED` |
 
 ### 3. **Function Organization**
 
@@ -75,8 +75,8 @@ Terminal colors, text formatting, and pretty printing
 
 ```bash
 source lib/_colors.sh
-echo -e "${colors::error} Error message"
-echo -e "${colors::ok} Success message"
+echo -e "${COLORS_ERROR} Error message"
+echo -e "${COLORS_OK} Success message"
 ```
 
 **Functions**: `colors::init()`, `colors::print_palette()`, color variables
@@ -135,7 +135,7 @@ source "${LIB_DIR}/_colors.sh" || exit 1
 source "${LIB_DIR}/_fs.sh" || exit 1
 
 # Use functions
-echo -e "${colors::ok} Creating symlink..."
+echo -e "${COLORS_OK} Creating symlink..."
 fs::create_symlink "/source" "/target"
 ```
 
@@ -163,28 +163,28 @@ dot-install
 source lib/_colors.sh
 
 # Foreground colors
-${colors::red}        - Red text
-${colors::green}      - Green text
-${colors::orange}     - Orange text
-${colors::blue}       - Blue text
-${colors::magenta}    - Magenta text
+${COLORS_RED}        - Red text
+${COLORS_GREEN}      - Green text
+${COLORS_ORANGE}     - Orange text
+${COLORS_BLUE}       - Blue text
+${COLORS_MAGENTA}    - Magenta text
 
 # Message prefixes (auto-formatted)
-${colors::error}      - ✗ ERROR:
-${colors::ok}         - ✓ OK:
-${colors::warning}    - WARNING:
-${colors::note}       - ℹ NOTE:
+${COLORS_ERROR}      - ✗ ERROR:
+${COLORS_OK}         - ✓ OK:
+${COLORS_WARNING}    - WARNING:
+${COLORS_NOTE}       - ℹ NOTE:
 
 # Modifiers
-${colors::bold}       - Bold text
-${colors::nc}         - Reset (always use at end!)
+${COLORS_BOLD}       - Bold text
+${COLORS_NC}         - Reset (always use at end!)
 ```
 
 ## 💡 Best Practices
 
-1. **Always reset colors**: End styled output with `${colors::nc}`
+1. **Always reset colors**: End styled output with `${COLORS_NC}`
    ```bash
-   echo -e "${colors::bold}${colors::red}Error${colors::nc}"
+   echo -e "${COLORS_BOLD}${COLORS_RED}Error${COLORS_NC}"
    ```
 
 2. **Source with error checking**:
@@ -243,8 +243,8 @@ newlib::_private_func() {
 | Executable | `name` (no .sh) | `dot-install` |
 | Public function | `ns::function` | `colors::init` |
 | Private function | `ns::_function` | `colors::_init_tput` |
-| Variable | `ns::var_name` | `colors::red` |
-| Color reset | Always end with `nc` | `${colors::red}text${colors::nc}` |
+| Variable | `NS_VAR_NAME` | `COLORS_RED` |
+| Color reset | Always end with `NC` | `${COLORS_RED}text${COLORS_NC}` |
 
 # Dotfiles 42
 

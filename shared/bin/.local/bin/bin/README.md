@@ -58,10 +58,10 @@ set -euo pipefail  # Exit on error, undefined vars, pipe failures
 Using color-coded messages from the colors library:
 
 ```bash
-echo -e "${colors::ok} Something successful"
-echo -e "${colors::error} Something failed"
-echo -e "${colors::warning} Be careful"
-echo -e "${colors::note} Information"
+echo -e "${COLORS_OK} Something successful"
+echo -e "${COLORS_ERROR} Something failed"
+echo -e "${COLORS_WARNING} Be careful"
+echo -e "${COLORS_NOTE} Information"
 ```
 
 ### 5. **Platform Support**
@@ -105,7 +105,7 @@ MY_CONFIG_VAR="value"
 # ============================================================================
 
 my_function() {
-	echo -e "${colors::ok} Running function"
+	echo -e "${COLORS_OK} Running function"
 }
 
 # ============================================================================
@@ -118,7 +118,7 @@ validation::assert_not_empty "MY_CONFIG_VAR" || exit 1
 # Run logic
 my_function
 
-echo -e "${colors::note} Done!"
+echo -e "${COLORS_NOTE} Done!"
 ```
 
 Make it executable:
@@ -146,7 +146,7 @@ source "$CONFIG_FILE"
 ### Pattern: Multiple Steps with Status
 
 ```bash
-echo -e "${colors::bold}Starting process...${colors::nc}\n"
+echo -e "${COLORS_BOLD}Starting process...${COLORS_NC}\n"
 
 echo "Step 1: ..."
 if ! step_one; then
@@ -158,7 +158,7 @@ if ! step_two; then
     exit 1
 fi
 
-echo -e "\n${colors::green}✓ All steps completed!${colors::nc}"
+echo -e "\n${COLORS_GREEN}✓ All steps completed!${COLORS_NC}"
 ```
 
 ### Pattern: Dry Run Mode
@@ -167,7 +167,7 @@ echo -e "\n${colors::green}✓ All steps completed!${colors::nc}"
 DRY_RUN="${DRY_RUN:-0}"
 
 if [[ "$DRY_RUN" == "1" ]]; then
-    echo -e "${colors::warning} Running in DRY RUN mode - no changes will be made${colors::nc}"
+    echo -e "${COLORS_WARNING} Running in DRY RUN mode - no changes will be made${COLORS_NC}"
 fi
 
 # Then check before making changes

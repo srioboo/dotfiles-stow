@@ -2,53 +2,53 @@
 # colors:: - Library for terminal colors and pretty printing
 # Use: source lib/_colors.sh
 #      colors::init
-#      echo "${colors::red}Error message${colors::nc}"
+#      echo -e "${COLORS_RED}Error message${COLORS_NC}"
 
 # ============================================================================
 # Color Code Variables
 # ============================================================================
 
 # Text modifiers
-colors::nc=""              # No color (reset)
-colors::bold=""            # Bold text
-colors::reverse=""         # Reverse video
-colors::underline=""       # Underlined text
+COLORS_NC=""              # No color (reset)
+COLORS_BOLD=""            # Bold text
+COLORS_REVERSE=""         # Reverse video
+COLORS_UNDERLINE=""       # Underlined text
 
 # Foreground colors
-colors::red=""
-colors::red_bright=""
-colors::green=""
-colors::orange=""
-colors::navy=""
-colors::blue=""
-colors::blue_bright=""
-colors::aqua=""
-colors::magenta=""
-colors::gray=""
-colors::white=""
+COLORS_RED=""
+COLORS_RED_BRIGHT=""
+COLORS_GREEN=""
+COLORS_ORANGE=""
+COLORS_NAVY=""
+COLORS_BLUE=""
+COLORS_BLUE_BRIGHT=""
+COLORS_AQUA=""
+COLORS_MAGENTA=""
+COLORS_GRAY=""
+COLORS_WHITE=""
 
 # Background colors
-colors::bg_red=""
-colors::bg_green=""
-colors::bg_orange=""
-colors::bg_navy=""
-colors::bg_blue=""
-colors::bg_aqua=""
-colors::bg_magenta=""
-colors::bg_gray=""
-colors::bg_white=""
+COLORS_BG_RED=""
+COLORS_BG_GREEN=""
+COLORS_BG_ORANGE=""
+COLORS_BG_NAVY=""
+COLORS_BG_BLUE=""
+COLORS_BG_AQUA=""
+COLORS_BG_MAGENTA=""
+COLORS_BG_GRAY=""
+COLORS_BG_WHITE=""
 
 # Combined modifiers
-colors::bold_red=""
-colors::bold_green=""
-colors::bold_orange=""
-colors::bold_magenta=""
+COLORS_BOLD_RED=""
+COLORS_BOLD_GREEN=""
+COLORS_BOLD_ORANGE=""
+COLORS_BOLD_MAGENTA=""
 
 # Message type colors
-colors::warning=""         # PREFIX: WARNING:
-colors::ok=""              # PREFIX: OK:
-colors::error=""           # PREFIX: ERROR:
-colors::note=""            # PREFIX: NOTE:
+COLORS_WARNING=""         # PREFIX: WARNING:
+COLORS_OK=""              # PREFIX: OK:
+COLORS_ERROR=""           # PREFIX: ERROR:
+COLORS_NOTE=""            # PREFIX: NOTE:
 
 # ============================================================================
 # Private Function: Initialize colors based on terminal capability
@@ -57,63 +57,63 @@ colors::note=""            # PREFIX: NOTE:
 colors::_init_tput() {
 	if tput setaf 1 &>/dev/null; then
 		# Use tput for better compatibility
-		colors::nc=$(tput sgr0)
-		colors::bold=$(tput bold)
-		colors::reverse=$(tput smso)
-		colors::underline=$(tput smul)
+		COLORS_NC=$(tput sgr0)
+		COLORS_BOLD=$(tput bold)
+		COLORS_REVERSE=$(tput smso)
+		COLORS_UNDERLINE=$(tput smul)
 
-		colors::red=$(tput setaf 9)
-		colors::red_bright=$(tput setaf 1)
-		colors::green=$(tput setaf 10)
-		colors::orange=$(tput setaf 11)
-		colors::navy=$(tput setaf 4)
-		colors::blue=$(tput setaf 12)
-		colors::blue_bright=$(tput setaf 12)
-		colors::aqua=$(tput setaf 14)
-		colors::magenta=$(tput setaf 13)
-		colors::gray=$(tput setaf 8)
-		colors::white=$(tput setaf 15)
+		COLORS_RED=$(tput setaf 9)
+		COLORS_RED_BRIGHT=$(tput setaf 1)
+		COLORS_GREEN=$(tput setaf 10)
+		COLORS_ORANGE=$(tput setaf 11)
+		COLORS_NAVY=$(tput setaf 4)
+		COLORS_BLUE=$(tput setaf 12)
+		COLORS_BLUE_BRIGHT=$(tput setaf 12)
+		COLORS_AQUA=$(tput setaf 14)
+		COLORS_MAGENTA=$(tput setaf 13)
+		COLORS_GRAY=$(tput setaf 8)
+		COLORS_WHITE=$(tput setaf 15)
 
-		colors::bg_red=$(tput setab 9)
-		colors::bg_green=$(tput setab 10)
-		colors::bg_orange=$(tput setab 11)
-		colors::bg_navy=$(tput setab 4)
-		colors::bg_blue=$(tput setab 12)
-		colors::bg_aqua=$(tput setab 14)
-		colors::bg_magenta=$(tput setab 13)
-		colors::bg_gray=$(tput setab 8)
-		colors::bg_white=$(tput setab 15)
+		COLORS_BG_RED=$(tput setab 9)
+		COLORS_BG_GREEN=$(tput setab 10)
+		COLORS_BG_ORANGE=$(tput setab 11)
+		COLORS_BG_NAVY=$(tput setab 4)
+		COLORS_BG_BLUE=$(tput setab 12)
+		COLORS_BG_AQUA=$(tput setab 14)
+		COLORS_BG_MAGENTA=$(tput setab 13)
+		COLORS_BG_GRAY=$(tput setab 8)
+		COLORS_BG_WHITE=$(tput setab 15)
 	fi
 }
 
 colors::_init_ansi() {
 	# Fallback to ANSI escape codes
-	colors::nc='\033[m'
-	colors::bold='\033[0;1m'
-	colors::reverse='\033[0;7m'
-	colors::underline='\033[0;4m'
+	COLORS_NC='\033[m'
+	COLORS_BOLD='\033[0;1m'
+	COLORS_REVERSE='\033[0;7m'
+	COLORS_UNDERLINE='\033[0;4m'
 
-	colors::red='\033[1;31m'
-	colors::red_bright='\033[1;31m'
-	colors::green='\033[1;32m'
-	colors::orange='\033[1;33m'
-	colors::navy='\033[0;34m'
-	colors::blue='\033[1;34m'
-	colors::blue_bright='\033[1;34m'
-	colors::aqua='\033[1;36m'
-	colors::magenta='\033[1;35m'
-	colors::gray='\033[1;30m'
-	colors::white='\033[1;37m'
+	COLORS_RED='\033[1;31m'
+	COLORS_RED_BRIGHT='\033[1;31m'
+	COLORS_GREEN='\033[1;32m'
+	COLORS_ORANGE='\033[1;33m'
+	COLORS_NAVY='\033[0;34m'
+	COLORS_BLUE='\033[1;34m'
+	COLORS_BLUE_BRIGHT='\033[1;34m'
+	COLORS_AQUA='\033[1;36m'
+	COLORS_MAGENTA='\033[1;35m'
+	COLORS_GRAY='\033[1;30m'
+	COLORS_WHITE='\033[1;37m'
 
-	colors::bg_red='\033[1;41m'
-	colors::bg_green='\033[1;42m'
-	colors::bg_orange='\033[1;43m'
-	colors::bg_navy='\033[0;44m'
-	colors::bg_blue='\033[1;44m'
-	colors::bg_aqua='\033[1;46m'
-	colors::bg_magenta='\033[1;45m'
-	colors::bg_gray='\033[1;40m'
-	colors::bg_white='\033[1;47m'
+	COLORS_BG_RED='\033[1;41m'
+	COLORS_BG_GREEN='\033[1;42m'
+	COLORS_BG_ORANGE='\033[1;43m'
+	COLORS_BG_NAVY='\033[0;44m'
+	COLORS_BG_BLUE='\033[1;44m'
+	COLORS_BG_AQUA='\033[1;46m'
+	COLORS_BG_MAGENTA='\033[1;45m'
+	COLORS_BG_GRAY='\033[1;40m'
+	COLORS_BG_WHITE='\033[1;47m'
 }
 
 # ============================================================================
@@ -126,10 +126,10 @@ colors::init() {
 	colors::_init_ansi
 
 	# Setup message prefixes
-	colors::warning="${colors::bold}${colors::orange}WARNING:${colors::nc}"
-	colors::ok="${colors::green}✓ OK:${colors::nc}"
-	colors::error="${colors::bold}${colors::red}✗ ERROR:${colors::nc}"
-	colors::note="${colors::bold}${colors::blue}ℹ NOTE:${colors::nc}"
+	COLORS_WARNING="${COLORS_BOLD}${COLORS_ORANGE}WARNING:${COLORS_NC}"
+	COLORS_OK="${COLORS_GREEN}✓ OK:${COLORS_NC}"
+	COLORS_ERROR="${COLORS_BOLD}${COLORS_RED}✗ ERROR:${COLORS_NC}"
+	COLORS_NOTE="${COLORS_BOLD}${COLORS_BLUE}ℹ NOTE:${COLORS_NC}"
 }
 
 # Print available colors for demonstration
@@ -137,22 +137,22 @@ colors::print_all() {
 	local x=1
 	while [ $x -le 255 ]; do
 		local color="$(tput bold; tput setaf "$x")"
-		echo "${color}tput setaf $x${colors::nc}"
+		echo "${color}tput setaf $x${COLORS_NC}"
 		((x++))
 	done
 }
 
 # Print color palette
 colors::print_palette() {
-	echo -en "\n\n${colors::nc}"
-	echo -e "${colors::bold}BOLD${colors::nc} ${colors::reverse}REVERSE${colors::nc} ${colors::underline}UNDERLINE${colors::nc}"
-	echo -e "${colors::red}RED${colors::nc} ${colors::bg_red}RED_BG${colors::nc}"
-	echo -e "${colors::green}GREEN${colors::nc} ${colors::bg_green}GREEN_BG${colors::nc}"
-	echo -e "${colors::orange}ORANGE${colors::nc} ${colors::bg_orange}ORANGE_BG${colors::nc}"
-	echo -e "${colors::navy}NAVY${colors::nc} ${colors::blue}BLUE${colors::nc} ${colors::aqua}AQUA${colors::nc}"
-	echo -e "${colors::navy_bg}NAVY_BG${colors::nc} ${colors::bg_blue}BLUE_BG${colors::nc} ${colors::bg_aqua}AQUA_BG${colors::nc}"
-	echo -e "${colors::magenta}MAGENTA${colors::nc} ${colors::bg_magenta}MAGENTA_BG${colors::nc}"
-	echo -e "${colors::gray}GRAY${colors::nc} ${colors::white}WHITE${colors::nc} ${colors::bg_gray}GRAY_BG${colors::nc} ${colors::bg_white}WHITE_BG${colors::nc}\n"
+	echo -en "\n\n${COLORS_NC}"
+	echo -e "${COLORS_BOLD}BOLD${COLORS_NC} ${COLORS_REVERSE}REVERSE${COLORS_NC} ${COLORS_UNDERLINE}UNDERLINE${COLORS_NC}"
+	echo -e "${COLORS_RED}RED${COLORS_NC} ${COLORS_BG_RED}RED_BG${COLORS_NC}"
+	echo -e "${COLORS_GREEN}GREEN${COLORS_NC} ${COLORS_BG_GREEN}GREEN_BG${COLORS_NC}"
+	echo -e "${COLORS_ORANGE}ORANGE${COLORS_NC} ${COLORS_BG_ORANGE}ORANGE_BG${COLORS_NC}"
+	echo -e "${COLORS_NAVY}NAVY${COLORS_NC} ${COLORS_BLUE}BLUE${COLORS_NC} ${COLORS_AQUA}AQUA${COLORS_NC}"
+	echo -e "${COLORS_BG_NAVY}NAVY_BG${COLORS_NC} ${COLORS_BG_BLUE}BLUE_BG${COLORS_NC} ${COLORS_BG_AQUA}AQUA_BG${COLORS_NC}"
+	echo -e "${COLORS_MAGENTA}MAGENTA${COLORS_NC} ${COLORS_BG_MAGENTA}MAGENTA_BG${COLORS_NC}"
+	echo -e "${COLORS_GRAY}GRAY${COLORS_NC} ${COLORS_WHITE}WHITE${COLORS_NC} ${COLORS_BG_GRAY}GRAY_BG${COLORS_NC} ${COLORS_BG_WHITE}WHITE_BG${COLORS_NC}\n"
 }
 
 # Auto-initialize on source (backward compatibility)

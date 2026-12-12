@@ -847,11 +847,11 @@ de esta sesión.
 zsh).
 
 **Nota**: a petición del usuario, esta tarea queda como **informe sin
-aplicar** — ningún fichero se ha tocado todavía. 309 avisos en total
+aplicar**; se va abordando por subapartados (21.1 resuelta el 2026-12-12). 309 avisos en total
 (1 error crítico de verdad, un puñado de errores/warnings reales, el resto
 falsos positivos esperados o estilo de baja prioridad).
 
-### 21.1 — Crítico: `lib/_colors.sh` usa `::` en nombres de variable (no funciona)
+### 21.1 — [x] Crítico: `lib/_colors.sh` usa `::` en nombres de variable (no funcionaba)
 
 **Dónde**: `shared/bin/.local/bin/lib/_colors.sh`, consumido por
 `lib/_validation.sh`, `lib/_fs.sh`, `lib/_utils.sh` y el entry point real
@@ -881,9 +881,37 @@ de "command not found" por stderr. Mismo patrón de bug que la tarea 20
 impacto porque sí hay un entry point real (`bin/dot-install`) que depende
 de ello.
 
-**Pendiente de decidir**: cómo renombrar (p.ej. `COLORS_RED`/`colors_red`
-en vez de `colors::red`, ya que `::` solo funciona para nombres de
-*función* en bash, no de variable) — afecta a ~60 líneas en 4 ficheros.
+**Resuelto** (sesión 2026-12-12): todas las variables renombradas a
+`COLORS_<NOMBRE>` en mayúsculas (`colors::red` → `COLORS_RED`,
+`colors::bg_navy` → `COLORS_BG_NAVY`, etc.). Las *funciones*
+(`colors::init`, `colors::print_palette`, `colors::_init_tput`...) mantienen
+`::`, que sí es válido para nombres de función. Ficheros de código:
+`lib/_colors.sh`, `lib/_fs.sh`, `lib/_utils.sh`, `lib/_validation.sh`,
+`bin/dot-install`; documentación: `README-scripts.md` (incluida la tabla de
+convenciones, que ahora dice `NAMESPACE_VAR_NAME`), `lib/README.md`,
+`bin/README.md`, `MIGRATION_GUIDE.md`, `BASH_BEST_PRACTICES.md`.
+
+Arreglos colaterales:
+- `colors::print_palette` usaba `${colors::navy_bg}` (inexistente) →
+  `${COLORS_BG_NAVY}`; con `set -u` habría abortado.
+- `lib/_utils.sh:36` usaba `echo` sin `-e`: como `_init_ansi` siempre
+  sobrescribe los valores de `tput`, las variables contienen `\033` literal
+  y solo se interpretan con `echo -e`.
+
+Verificado: `source lib/_colors.sh` ya no imprime nada por stderr,
+`${COLORS_ERROR}` contiene el prefijo, `colors::print_palette` funciona con
+`set -euo pipefail` y ShellCheck pasa de 85 `SC2276` + 5 `SC2154` a 0 en
+esos 5 ficheros.
+
+**Pendientes detectados de pasada** (no arreglados):
+- `colors::init` llama a `_init_tput` y después a `_init_ansi`
+  incondicionalmente, así que los valores de `tput` nunca se usan (el
+  comentario dice "fallback", pero no lo es).
+- `COLORS_BOLD_RED`/`_GREEN`/`_ORANGE`/`_MAGENTA` se declaran vacías y
+  nunca se inicializan.
+- **`bin/dot-install:66`** (`SC2168`, error) — `local vscode_dir=...` está
+  fuera de una función. Con `set -euo pipefail` (línea 9), bash da error en
+  `local` y el script aborta en la sección de macOS.
 
 ### 21.2 — Errores reales (no falsos positivos)
 

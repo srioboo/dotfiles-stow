@@ -137,7 +137,7 @@ validation::assert() {
 	local message="${2:-Assertion failed}"
 	
 	if ! eval "$condition"; then
-		echo -e "${colors::error} ${colors::bold}$message${colors::nc}" >&2
+		echo -e "${COLORS_ERROR} ${COLORS_BOLD}$message${COLORS_NC}" >&2
 		return 1
 	fi
 }
@@ -150,7 +150,7 @@ validation::assert_not_empty() {
 	local var_value="${!var_name}"
 	
 	if validation::is_empty "$var_value"; then
-		echo -e "${colors::error} Required parameter missing: ${colors::blue}$description${colors::nc}" >&2
+		echo -e "${COLORS_ERROR} Required parameter missing: ${COLORS_BLUE}$description${COLORS_NC}" >&2
 		return 1
 	fi
 }
@@ -162,7 +162,7 @@ validation::assert_file_exists() {
 	local description="${2:-File}"
 	
 	if [[ ! -f "$filepath" ]]; then
-		echo -e "${colors::error} ${description} not found: ${colors::blue}$filepath${colors::nc}" >&2
+		echo -e "${COLORS_ERROR} ${description} not found: ${COLORS_BLUE}$filepath${COLORS_NC}" >&2
 		return 1
 	fi
 }
@@ -174,7 +174,7 @@ validation::assert_dir_exists() {
 	local description="${2:-Directory}"
 	
 	if [[ ! -d "$dirpath" ]]; then
-		echo -e "${colors::error} ${description} not found: ${colors::blue}$dirpath${colors::nc}" >&2
+		echo -e "${COLORS_ERROR} ${description} not found: ${COLORS_BLUE}$dirpath${COLORS_NC}" >&2
 		return 1
 	fi
 }

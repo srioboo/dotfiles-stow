@@ -403,7 +403,7 @@ Send errors to stderr:
 ```bash
 # Good
 echo "Error happened" >&2
-echo -e "${colors::error} Something went wrong" >&2
+echo -e "${COLORS_ERROR} Something went wrong" >&2
 
 # Avoid
 echo "Error happened"  # ❌ Goes to stdout

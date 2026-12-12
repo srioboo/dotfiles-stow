@@ -117,7 +117,7 @@ DOTFILES_DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
 # Main Execution
 # ============================================================================
 
-echo -e "${colors::ok} Creating symlinks..."
+echo -e "${COLORS_OK} Creating symlinks..."
 fs::create_symlink "$source" "$target"
 ```
 
@@ -186,8 +186,8 @@ echo "${GREEN}Success${NC}"
 ```bash
 # Both scripts now
 source "lib/_colors.sh"
-echo -e "${colors::error} Error"
-echo -e "${colors::ok} Success"
+echo -e "${COLORS_ERROR} Error"
+echo -e "${COLORS_OK} Success"
 ```
 
 **Benefits**:
@@ -293,10 +293,10 @@ Create simple test scripts in `tests/`:
 source lib/_colors.sh
 
 # Test colors initialized
-[[ -n "$colors::red" ]] && echo "✓ Colors initialized"
+[[ -n "$COLORS_RED" ]] && echo "✓ Colors initialized"
 
 # Test message prefixes
-[[ "$colors::error" == *"ERROR"* ]] && echo "✓ Error prefix set"
+[[ "$COLORS_ERROR" == *"ERROR"* ]] && echo "✓ Error prefix set"
 ```
 
 ## Common Issues and Solutions
@@ -380,8 +380,8 @@ source "${LIB_DIR}/_fs.sh" || exit 1
 
 fs::ensure_dir "$HOME/.config"
 cp config.conf "$HOME/.config/" && \
-	echo -e "${colors::ok} Installed successfully" || \
-	echo -e "${colors::error} Installation failed"
+	echo -e "${COLORS_OK} Installed successfully" || \
+	echo -e "${COLORS_ERROR} Installation failed"
 ```
 
 ### Example 2: Complex Platform-Specific Script
@@ -414,10 +414,10 @@ source "${LIB_DIR}/_colors.sh" || exit 1
 source "${LIB_DIR}/_utils.sh" || exit 1
 
 if utils::is_mac; then
-	echo -e "${colors::note} Setting up for macOS"
+	echo -e "${COLORS_NOTE} Setting up for macOS"
 	# macOS specific code
 elif utils::is_linux; then
-	echo -e "${colors::note} Setting up for Linux"
+	echo -e "${COLORS_NOTE} Setting up for Linux"
 	# Linux specific code
 fi
 ```

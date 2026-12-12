@@ -24,12 +24,12 @@ source "${LIB_DIR}/_colors.sh" || {
 }
 
 source "${LIB_DIR}/_validation.sh" || {
-	echo -e "${colors::error} Could not source validation library"
+	echo -e "${COLORS_ERROR} Could not source validation library"
 	exit 1
 }
 
 source "${LIB_DIR}/_fs.sh" || {
-	echo -e "${colors::error} Could not source filesystem library"
+	echo -e "${COLORS_ERROR} Could not source filesystem library"
 	exit 1
 }
 
@@ -39,18 +39,18 @@ source "${LIB_DIR}/_fs.sh" || {
 
 # Check if dotfiles directory exists
 if ! validation::is_directory "$DOTFILES_CONFIG"; then
-	echo -e "${colors::error} Dotfiles config not found: ${colors::blue}$DOTFILES_CONFIG${colors::nc}"
-	echo -e "${colors::note} Set DOTFILES_42 environment variable or create the directory"
+	echo -e "${COLORS_ERROR} Dotfiles config not found: ${COLORS_BLUE}$DOTFILES_CONFIG${COLORS_NC}"
+	echo -e "${COLORS_NOTE} Set DOTFILES_42 environment variable or create the directory"
 	exit 1
 fi
 
-echo -e "${colors::bold}${colors::blue}Setting up dotfiles from: ${colors::green}$DOTFILES_CONFIG${colors::nc}\n"
+echo -e "${COLORS_BOLD}${COLORS_BLUE}Setting up dotfiles from: ${COLORS_GREEN}$DOTFILES_CONFIG${COLORS_NC}\n"
 
 # ============================================================================
 # Create Symbolic Links - Universal (macOS and Linux)
 # ============================================================================
 
-echo -e "${colors::bold}${colors::blue}▶ Core Configuration${colors::nc}"
+echo -e "${COLORS_BOLD}${COLORS_BLUE}▶ Core Configuration${COLORS_NC}"
 fs::create_symlink "$DOTFILES_CONFIG/zsh/zshrc" "$HOME/.zshrc"
 fs::create_symlink "$DOTFILES_CONFIG/tmux/tmux.conf" "$HOME/.tmux.conf"
 fs::create_symlink "$DOTFILES_CONFIG/vim/vimrc" "$HOME/.vimrc"
@@ -60,7 +60,7 @@ fs::create_symlink "$DOTFILES_CONFIG/vim/vimrc" "$HOME/.vimrc"
 # ============================================================================
 
 if utils::is_mac; then
-	echo -e "\n${colors::bold}${colors::blue}▶ macOS Configuration${colors::nc}"
+	echo -e "\n${COLORS_BOLD}${COLORS_BLUE}▶ macOS Configuration${COLORS_NC}"
 	
 	# VS Code
 	local vscode_dir="$HOME/Library/Application Support/Code/User"
@@ -73,7 +73,7 @@ if utils::is_mac; then
 	fs::create_symlink "$DOTFILES_CONFIG/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
 	
 elif utils::is_linux; then
-	echo -e "\n${colors::bold}${colors::blue}▶ Linux Configuration${colors::nc}"
+	echo -e "\n${COLORS_BOLD}${COLORS_BLUE}▶ Linux Configuration${COLORS_NC}"
 	
 	# VS Code
 	fs::ensure_dir "$HOME/.config/Code/User"
@@ -92,7 +92,7 @@ fi
 # Common Configuration (Both Platforms)
 # ============================================================================
 
-echo -e "\n${colors::bold}${colors::blue}▶ Common Applications${colors::nc}"
+echo -e "\n${COLORS_BOLD}${COLORS_BLUE}▶ Common Applications${COLORS_NC}"
 
 # Lazygit
 fs::ensure_dir "$HOME/.config/lazygit"
@@ -106,4 +106,4 @@ fs::create_symlink "$DOTFILES_CONFIG/yazi" "$HOME/.config/yazi"
 # Summary
 # ============================================================================
 
-echo -e "\n${colors::bold}${colors::green}✓ Symbolic links setup complete!${colors::nc}\n"
+echo -e "\n${COLORS_BOLD}${COLORS_GREEN}✓ Symbolic links setup complete!${COLORS_NC}\n"

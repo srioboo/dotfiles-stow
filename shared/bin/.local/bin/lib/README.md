@@ -29,10 +29,10 @@ Libraries use the **namespace convention** to clearly identify functions and avo
 source "lib/_colors.sh"
 
 # Initializes color variables and sets up message prefixes automatically
-echo -e "${colors::error} Something went wrong!"
-echo -e "${colors::ok} Operation successful!"
-echo -e "${colors::warning} Be careful here"
-echo -e "${colors::note} FYI: This is important"
+echo -e "${COLORS_ERROR} Something went wrong!"
+echo -e "${COLORS_OK} Operation successful!"
+echo -e "${COLORS_WARNING} Be careful here"
+echo -e "${COLORS_NOTE} FYI: This is important"
 ```
 
 ### Using Multiple Libraries
@@ -50,7 +50,7 @@ source "${LIB_DIR}/_fs.sh"          # File operations
 
 # Check platform
 if utils::is_mac; then
-	echo -e "${colors::note} Running on macOS"
+	echo -e "${COLORS_NOTE} Running on macOS"
 fi
 
 # Validate input
@@ -60,9 +60,9 @@ fi
 
 # Create symlink with error handling
 if fs::create_symlink "/path/to/source" "/path/to/link"; then
-	echo -e "${colors::ok} Setup complete!"
+	echo -e "${COLORS_OK} Setup complete!"
 else
-	echo -e "${colors::error} Setup failed!"
+	echo -e "${COLORS_ERROR} Setup failed!"
 	exit 1
 fi
 ```
@@ -146,20 +146,20 @@ The `colors::` namespace provides standardized terminal colors and message forma
 source "lib/_colors.sh"
 
 # Color variables available
-echo "${colors::red}Error${colors::nc}"
-echo "${colors::green}Success${colors::nc}"
-echo "${colors::orange}Warning${colors::nc}"
-echo "${colors::blue}Info${colors::nc}"
+echo "${COLORS_RED}Error${COLORS_NC}"
+echo "${COLORS_GREEN}Success${COLORS_NC}"
+echo "${COLORS_ORANGE}Warning${COLORS_NC}"
+echo "${COLORS_BLUE}Info${COLORS_NC}"
 
 # Predefined message types
-echo -e "${colors::error} This is an error message"
-echo -e "${colors::ok} This is a success message"
-echo -e "${colors::warning} This is a warning"
-echo -e "${colors::note} This is a note"
+echo -e "${COLORS_ERROR} This is an error message"
+echo -e "${COLORS_OK} This is a success message"
+echo -e "${COLORS_WARNING} This is a warning"
+echo -e "${COLORS_NOTE} This is a note"
 
 # Modifiers
-echo "${colors::bold}${colors::green}Bold green text${colors::nc}"
-echo "${colors::bg_blue}Background blue${colors::nc}"
+echo "${COLORS_BOLD}${COLORS_GREEN}Bold green text${COLORS_NC}"
+echo "${COLORS_BG_BLUE}Background blue${COLORS_NC}"
 ```
 
 ## ✅ Naming Conventions
@@ -167,7 +167,7 @@ echo "${colors::bg_blue}Background blue${colors::nc}"
 - **Private functions** (internal use): `namespace::_private_func()`  
 - **Public functions** (exported): `namespace::public_func()`  
 - **Variables**: `namespace::variable_name`  
-- **Color variables**: Always include `${colors::nc}` to reset color
+- **Color variables**: Always include `${COLORS_NC}` to reset color
 
 ## 🔧 Best Practices
 
@@ -189,13 +189,13 @@ echo "${colors::bg_blue}Background blue${colors::nc}"
 
 4. **Use color codes for clarity**:
    ```bash
-   echo -e "${colors::ok} Success: ${colors::blue}$result${colors::nc}"
+   echo -e "${COLORS_OK} Success: ${COLORS_BLUE}$result${COLORS_NC}"
    ```
 
 5. **Handle errors gracefully**:
    ```bash
    if ! fs::create_symlink "$src" "$dst"; then
-       echo -e "${colors::error} Failed to create link"
+       echo -e "${COLORS_ERROR} Failed to create link"
        exit 1
    fi
    ```

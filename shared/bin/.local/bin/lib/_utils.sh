@@ -33,7 +33,7 @@ utils::require() {
 	local value="$2"
 	
 	if [[ -z "$value" ]]; then
-		echo "${colors::error} Required variable not set: ${colors::blue}$name${colors::nc}"
+		echo -e "${COLORS_ERROR} Required variable not set: ${COLORS_BLUE}$name${COLORS_NC}"
 		return 1
 	fi
 }
