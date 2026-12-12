@@ -19,9 +19,9 @@ else
 
 	# buscar la palabra en el fichero
 	if [ $# != 0 ]; then
-		COUNT=`grep $2 -c temp.txt`
-		FIRST_LINE=`grep -n $2 temp.txt | head -n1 | awk -F: '{ print $1 }'`
-		ALL_SITEMAPS=`grep "Sitemap" temp.txt | awk -F': ' '{ print $2 }' > sitemaps.txt`
+		COUNT=`grep $2 -c temp.txt || true`
+		FIRST_LINE=`grep -n $2 temp.txt | head -n1 | awk -F: '{ print $1 }' || true`
+		grep "Sitemap" temp.txt | awk -F': ' '{ print $2 }' > sitemaps.txt || true
 		if [ $COUNT == 0 ]; then
 			echo "No se ha encontrado la palabra \"$2\""
 		elif [ $COUNT == 1 ]; then

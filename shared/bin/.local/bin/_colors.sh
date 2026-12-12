@@ -118,7 +118,7 @@ print_all() {
 	while [ $x -le 255 ]
 	do
 		color="$(tput bold; tput setaf $x)"
-		echo "${color}tput setaf $x${reset}"
+		echo "${color}tput setaf $x${NC}"
 		x=$(( $x + 1 ))
 	done
 }

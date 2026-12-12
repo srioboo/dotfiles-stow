@@ -930,7 +930,7 @@ esos 5 ficheros.
   duplican configs ahí. Verificado: `dot-install` termina con exit 0 en un
   `HOME` falso.
 
-### 21.2 — Errores reales (no falsos positivos)
+### 21.2 — [x] Errores reales (no falsos positivos)
 
 - **`scripts/seo/sitemaps-extractor.sh:24`** (`SC2328`) —
   `` ALL_SITEMAPS=`grep "Sitemap" temp.txt | awk ... > sitemaps.txt` `` —
@@ -950,6 +950,23 @@ esos 5 ficheros.
   `.../snippets/{language}.json` sin comillas y sin loop: `{language}` es
   literal, nunca se expande a ningún lenguaje real — parece un bucle "por
   cada lenguaje" que quedó sin implementar.
+
+**Resuelto** (sesión 2026-12-12):
+- `sitemaps-extractor.sh`: quitada la asignación inútil; queda solo la
+  redirección a `sitemaps.txt`. Al probarlo apareció otro fallo: con el
+  `set -euo pipefail` añadido en la tarea 14, cada `grep` sin coincidencias
+  abortaba el script en silencio (exit 1), así que la rama "No se ha
+  encontrado" era inalcanzable. Añadido `|| true` a los tres `grep`.
+  Probado con un `robots.txt` local (`file://`) con y sin sitemaps.
+- `dot-file-creation.sh`: `for file in *.txt` con guarda
+  `[[ -e "$file" ]] || continue` (sin ficheros no crea un `*.c` literal) y
+  `touch "${file%.*}.c"` entrecomillado. Probado con `con espacio.txt` y
+  con un directorio vacío.
+- `_colors.sh` (la plana): `${reset}` → `${NC}`.
+- `dot-install.sh`: **eliminada** la línea de snippets en vez de
+  implementar el bucle. Es la versión antigua que sustituyó `bin/dot-install`
+  (ver `MIGRATION_GUIDE.md`), que no enlaza snippets, y `42-dotfiles/` se
+  está retirando poco a poco.
 
 ### 21.3 — Falsos positivos esperados (candidatos a `# shellcheck disable` inline, no a arreglo)
 

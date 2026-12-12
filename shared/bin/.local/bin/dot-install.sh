@@ -45,7 +45,6 @@ _create_code_ln()
         echo -e "${OK} VS Code configuration linked for MacOs"
     else
         _create_link_soft $DOTFILES_42_CONFIG/Code/User/settings.json $HOME/.config/Code/User/settings.json
-        _create_link_soft $DOTFILES_42_CONFIG/Code/User/snippets/{language}.json $HOME/.config/Code/User/{language}.json
         _create_link_soft $DOTFILES_42_CONFIG/Code/User/keybindings.json $HOME/.config/Code/User/keybindings.json
         echo -e "${OK} VS Code configuration linked for Linux"
     fi
