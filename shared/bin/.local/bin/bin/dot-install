@@ -33,6 +33,11 @@ source "${LIB_DIR}/_fs.sh" || {
 	exit 1
 }
 
+source "${LIB_DIR}/_utils.sh" || {
+	echo -e "${COLORS_ERROR} Could not source utils library"
+	exit 1
+}
+
 # ============================================================================
 # Validation
 # ============================================================================
@@ -63,10 +68,10 @@ if utils::is_mac; then
 	echo -e "\n${COLORS_BOLD}${COLORS_BLUE}▶ macOS Configuration${COLORS_NC}"
 	
 	# VS Code
-	local vscode_dir="$HOME/Library/Application Support/Code/User"
-	fs::ensure_dir "$vscode_dir"
-	fs::create_symlink "$DOTFILES_CONFIG/Code/User/settings.json" "$vscode_dir/settings.json"
-	fs::create_symlink "$DOTFILES_CONFIG/Code/User/keybindings.json" "$vscode_dir/keybindings.json"
+	VSCODE_DIR="$HOME/Library/Application Support/Code/User"
+	fs::ensure_dir "$VSCODE_DIR"
+	fs::create_symlink "$DOTFILES_CONFIG/Code/User/settings.json" "$VSCODE_DIR/settings.json"
+	fs::create_symlink "$DOTFILES_CONFIG/Code/User/keybindings.json" "$VSCODE_DIR/keybindings.json"
 	
 	# Terminal apps
 	fs::ensure_dir "$HOME/.config/kitty"

@@ -909,9 +909,23 @@ esos 5 ficheros.
   comentario dice "fallback", pero no lo es).
 - `COLORS_BOLD_RED`/`_GREEN`/`_ORANGE`/`_MAGENTA` se declaran vacías y
   nunca se inicializan.
-- **`bin/dot-install:66`** (`SC2168`, error) — `local vscode_dir=...` está
-  fuera de una función. Con `set -euo pipefail` (línea 9), bash da error en
-  `local` y el script aborta en la sección de macOS.
+- [x] **`bin/dot-install:66`** (`SC2168`, error) — `local vscode_dir=...`
+  estaba fuera de una función. **Resuelto** (2026-12-12): renombrado a
+  `VSCODE_DIR` (variable de script). Al probarlo salió un segundo bug que lo
+  tapaba: `dot-install` nunca cargaba `lib/_utils.sh`, así que
+  `utils::is_mac`/`utils::is_linux` daban "command not found" dentro del
+  `if` (eso no dispara `set -e`) y la sección de plataforma **nunca se
+  ejecutaba**. Añadido `source "${LIB_DIR}/_utils.sh"`. Verificado
+  ejecutándolo con `HOME` y `DOTFILES_42` falsos en un directorio temporal:
+  la sección de macOS crea los enlaces de VS Code correctamente.
+- [ ] **`bin/dot-install` apunta a configs que no existen en
+  `42-dotfiles/config/`**: `kitty/kitty.conf`, `lazygit`, `waybar` y
+  `yazi`. Solo existen `Code`, `tmux`, `vim` y `zsh`. Esas cuatro configs
+  viven ahora en los paquetes stow de `shared/` (ver tarea 7). Como
+  `fs::create_symlink` devuelve 1 y hay `set -e`, el script aborta en el
+  primer enlace que falta (kitty en macOS, lazygit en la sección común).
+  **Pendiente de decidir**: quitar esas líneas de `dot-install` (que stow
+  se encargue), o copiar las configs a `42-dotfiles/config/`.
 
 ### 21.2 — Errores reales (no falsos positivos)
 
