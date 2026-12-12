@@ -72,11 +72,6 @@ if utils::is_mac; then
 	fs::ensure_dir "$VSCODE_DIR"
 	fs::create_symlink "$DOTFILES_CONFIG/Code/User/settings.json" "$VSCODE_DIR/settings.json"
 	fs::create_symlink "$DOTFILES_CONFIG/Code/User/keybindings.json" "$VSCODE_DIR/keybindings.json"
-	
-	# Terminal apps
-	fs::ensure_dir "$HOME/.config/kitty"
-	fs::create_symlink "$DOTFILES_CONFIG/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
-	
 elif utils::is_linux; then
 	echo -e "\n${COLORS_BOLD}${COLORS_BLUE}▶ Linux Configuration${COLORS_NC}"
 	
@@ -84,28 +79,10 @@ elif utils::is_linux; then
 	fs::ensure_dir "$HOME/.config/Code/User"
 	fs::create_symlink "$DOTFILES_CONFIG/Code/User/settings.json" "$HOME/.config/Code/User/settings.json"
 	fs::create_symlink "$DOTFILES_CONFIG/Code/User/keybindings.json" "$HOME/.config/Code/User/keybindings.json"
-	
-	# Terminal apps
-	fs::ensure_dir "$HOME/.config/kitty"
-	fs::create_symlink "$DOTFILES_CONFIG/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
-	
-	fs::ensure_dir "$HOME/.config/waybar"
-	fs::create_symlink "$DOTFILES_CONFIG/waybar" "$HOME/.config/waybar"
 fi
 
-# ============================================================================
-# Common Configuration (Both Platforms)
-# ============================================================================
-
-echo -e "\n${COLORS_BOLD}${COLORS_BLUE}▶ Common Applications${COLORS_NC}"
-
-# Lazygit
-fs::ensure_dir "$HOME/.config/lazygit"
-fs::create_symlink "$DOTFILES_CONFIG/lazygit" "$HOME/.config/lazygit"
-
-# Yazi
-fs::ensure_dir "$HOME/.config/yazi"
-fs::create_symlink "$DOTFILES_CONFIG/yazi" "$HOME/.config/yazi"
+# kitty, waybar, lazygit and yazi are not handled here: they are managed by
+# the stow packages in shared/ (this script is the legacy no-stow path).
 
 # ============================================================================
 # Summary

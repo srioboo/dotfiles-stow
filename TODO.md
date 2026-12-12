@@ -918,14 +918,17 @@ esos 5 ficheros.
   ejecutaba**. Añadido `source "${LIB_DIR}/_utils.sh"`. Verificado
   ejecutándolo con `HOME` y `DOTFILES_42` falsos en un directorio temporal:
   la sección de macOS crea los enlaces de VS Code correctamente.
-- [ ] **`bin/dot-install` apunta a configs que no existen en
+- [x] **`bin/dot-install` apunta a configs que no existen en
   `42-dotfiles/config/`**: `kitty/kitty.conf`, `lazygit`, `waybar` y
   `yazi`. Solo existen `Code`, `tmux`, `vim` y `zsh`. Esas cuatro configs
   viven ahora en los paquetes stow de `shared/` (ver tarea 7). Como
   `fs::create_symlink` devuelve 1 y hay `set -e`, el script aborta en el
   primer enlace que falta (kitty en macOS, lazygit en la sección común).
-  **Pendiente de decidir**: quitar esas líneas de `dot-install` (que stow
-  se encargue), o copiar las configs a `42-dotfiles/config/`.
+  **Resuelto** (2026-12-12): eliminadas esas líneas de `dot-install`; stow
+  se encarga de ellas. `42-dotfiles/` es una configuración antigua para un
+  entorno de estudio sin stow y se irá eliminando poco a poco, así que no se
+  duplican configs ahí. Verificado: `dot-install` termina con exit 0 en un
+  `HOME` falso.
 
 ### 21.2 — Errores reales (no falsos positivos)
 
