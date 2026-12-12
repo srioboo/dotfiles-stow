@@ -988,17 +988,19 @@ esos 5 ficheros.
 **Hallazgo**: `$NOTE`, `$TEST_COLORS`, `$BGREEN`, `$BMAGENTA`, `$B_RED`
 (declaradas en `shared/bin/.local/bin/_colors.sh`, la plana, no la de
 `lib/`) no tienen ningún caller en todo el repo — confirmado con `grep -rn`
-fuera del propio fichero. `$WARNING`/`$OK`/`$ERROR` en cambio sí se usan
-(`42-dotfiles/config/zsh/source-tools.sh` y `shared/bin/.local/bin/dot-install.sh`),
-así que no son candidatas a borrado. `$B_RED=""` además parece un typo: la
+fuera del propio fichero. `$WARNING` en cambio sí se usa
+(`42-dotfiles/config/zsh/source-tools.sh`), así que no es candidata a
+borrado. `$OK`/`$ERROR` solo las usaba `dot-install.sh`, borrado el
+2026-12-12 (código muerto: sin callers, sustituido por `bin/dot-install`),
+así que ahora **también** quedan sin uso. `$B_RED=""` además parece un typo: la
 variable que de verdad se construye y usa es `$BRED` (sin guion bajo),
 nunca `$B_RED`.
 
 ### 21.5 — Resto: estilo/info de baja prioridad (no itemizado línea a línea)
 
 ~84 `SC2086` (variables sin comillas) repartidas en 27 ficheros,
-concentradas en `shared/bin/.local/bin/dot-install.sh` (21) y
-`scripts/git/effort` (17); resto disperso en `SC2155`
+concentradas en `shared/bin/.local/bin/dot-install.sh` (21, ya borrado el
+2026-12-12, así que quedan ~63) y `scripts/git/effort` (17); resto disperso en `SC2155`
 ("declare and assign separately"), `SC2006` (backticks en vez de `$(...)`),
 `SC2196`/`SC2162`/`SC2059`/`SC2329`/etc. — avisos de estilo sin riesgo de
 comportamiento, mismo patrón repetido muchas veces en el repo heredado del
