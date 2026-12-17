@@ -1,9 +1,29 @@
+#!/usr/bin/env bash
+
 # Inspired by https://github.com/mathiasbynens/dotfiles/blob/master/.macos
 # and https://github.com/rgomezcasas/dotfiles/blob/55f666cbe13b40e3396eec0af658180bba0cab63/os/mac/mac-os.sh
 
-# Close any open System Preferences panes, to prevent them from overriding
-# settings we’re about to change
-osascript -e 'tell application "System Preferences" to quit'
+set -euo pipefail
+
+source "$DOTFILES/scripts/core/_main.sh"
+
+##? Apply my curated macOS preferences (Finder, Dock, keyboard, screen...)
+#?? 1.0.0
+##?
+##? Usage:
+##?    apply_defaults
+##?
+##? Writes every setting with `defaults write` (some need sudo, asked for
+##? upfront). Log out or restart afterwards for all of them to take effect.
+##? To export/import raw plists instead, see `mac/defaults`.
+docs::parse "$@"
+
+platform::is_macos || die "This script only runs on macOS."
+
+# Close any open System Settings/Preferences panes, to prevent them from
+# overriding settings we’re about to change (best effort: may not be open)
+osascript -e 'tell application "System Settings" to quit' 2>/dev/null || true
+osascript -e 'tell application "System Preferences" to quit' 2>/dev/null || true
 
 # Ask for the administrator password upfront
 sudo -v
@@ -42,7 +62,7 @@ defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false
 defaults write com.apple.LaunchServices LSQuarantine -bool false
 
 # Restart automatically if the computer freezes
-sudo systemsetup -setrestartfreeze on
+sudo systemsetup -setrestartfreeze on || log::warning "systemsetup not supported here, skipped"
 
 # Disable automatic capitalization
 defaults write NSGlobalDomain NSAutomaticCapitalizationEnabled -bool false
@@ -89,7 +109,7 @@ defaults write NSGlobalDomain AppleMetricUnits -bool true
 sudo defaults write /Library/Preferences/com.apple.loginwindow showInputMenu -bool true
 
 # Set the timezone; see `sudo systemsetup -listtimezones` for other values
-sudo systemsetup -settimezone "Europe/Brussels" >/dev/null
+sudo systemsetup -settimezone "Europe/Brussels" >/dev/null || log::warning "systemsetup not supported here, skipped"
 
 ###############################################################################
 # Screen                                                                      #

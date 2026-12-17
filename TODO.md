@@ -1048,9 +1048,10 @@ Verificado en bash y zsh: `$WARNING` sigue saliendo con color y
 **Estado actual** (re-pasada 2026-12-17, ShellCheck 0.12.0, mismo alcance
 que la tarea 21): **174 avisos en 66 ficheros** — 19 `error`, 37 `warning`,
 118 `note`. Ninguno es un bug confirmado; se dividen en los bloques de
-abajo, ordenados por relación valor/esfuerzo.
+abajo, ordenados por relación valor/esfuerzo. Tras 21.5.3: **168 avisos en
+64 ficheros** (18 `error`, 32 `warning`, 118 `note`).
 
-#### 21.5.1 — [ ] `SC2148` ×19: librerías sourceadas sin shebang ni directiva
+#### 21.5.1 — [ ] `SC2148` ×18 (eran 19): librerías sourceadas sin shebang ni directiva
 
 ShellCheck lo marca como `error`, pero no lo es: son ficheros que solo se
 cargan con `source`, sin shebang a propósito. Arreglo mecánico: añadir
@@ -1062,10 +1063,8 @@ son ejecutables).
 - `scripts/package/src/dump.sh`
 - `scripts/package/src/package_managers/{brew,cargo,composer,gem,mas,npm,pip}.sh`
 - `shared/bin/.local/bin/_colors.sh`, `shared/bin/.local/bin/_utils.sh`
-- `shared/bin/.local/bin/dot-config-macos.sh` — ver 21.5.3, quizá borrar en
-  vez de anotar.
 
-#### 21.5.2 — [ ] `SC2034` ×17: variables "sin usar"
+#### 21.5.2 — [ ] `SC2034` ×12 (eran 17; 5 eran de `test_bash.sh`, borrado en 21.5.3): variables "sin usar"
 
 - **Muertas de verdad** en `shared/bin/.local/bin/lib/_colors.sh` (cero
   callers en el repo, comprobado con `grep -rn`): `COLORS_BOLD_RED`,
@@ -1081,7 +1080,7 @@ son ejecutables).
 - `scripts/shell/zsh:32` — `i` en `for i in $(seq 1 10)`: contador de
   bucle intencionado; cambiar a `_` o silenciar.
 
-#### 21.5.3 — [ ] Candidatos a código muerto detectados de pasada
+#### 21.5.3 — [x] Candidatos a código muerto detectados de pasada
 
 - `shared/bin/.local/bin/test_bash.sh` — vestigio del instalador "dotly"
   (`DOTLY_LOG_FILE`, `DOTLY_INSTALLER`, flag `--continue` que asigna una
@@ -1090,6 +1089,27 @@ son ejecutables).
 - `shared/bin/.local/bin/dot-config-macos.sh` — sin shebang, sin permiso
   de ejecución y sin ningún caller en el repo. Probablemente sustituido por
   `scripts/mac/defaults`; confirmar y borrar.
+
+**Resuelto** (sesión 2026-12-17):
+- `test_bash.sh`: **borrado**. Solo parseaba argumentos y definía
+  variables; no hacía nada más ni tenía callers.
+- `dot-config-macos.sh`: la hipótesis era **falsa** — `scripts/mac/defaults`
+  solo exporta/importa plists en bruto, mientras que este fichero es la
+  lista curada de ajustes (`defaults write`, Finder/Dock/teclado/pantalla…),
+  y es la única copia. No se borra: **movido a `scripts/mac/apply_defaults`**
+  (fuera de `shared/`, ya que es solo macOS), ejecutable con
+  `dot mac apply_defaults`. Adaptado a las convenciones: shebang,
+  `set -euo pipefail`, `docs::parse` con `##?`/`#??`, y
+  `platform::is_macos || die`. Bajo `set -e`, los pasos best-effort no
+  abortan: `osascript … quit` (ahora también "System Settings", el nombre
+  desde macOS 13) con `|| true`, y los dos `systemsetup` con
+  `|| log::warning` (no soportados en algunos Mac).
+- **Importante para `dot`**: antes, el preview de `dot` habría ejecutado el
+  script entero (`sudo -v` + todos los `defaults write`) al pasar el
+  cursor, porque no gestionaba `--help`. Verificado con `sudo`/`defaults`/
+  `osascript` sustituidos por espías en el `PATH`: `--help`, `-h` y `-v`
+  no llaman a ninguno. ShellCheck: 0 avisos. **No se ha ejecutado** el
+  script real (aplicaría los ajustes al sistema).
 
 #### 21.5.4 — [ ] `SC2086` ×64: variables sin comillas
 
