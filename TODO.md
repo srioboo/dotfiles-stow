@@ -235,6 +235,24 @@ pantalla (`tmux send-keys` / `tmux capture-pane`). Confirmado:
   stdout y vuelve al prompt **sin ejecutar el script** (nada de
   `curl`/`wget`).
 
+**Renombrado a `dot` (v3, sesión 2026-12-17)**: `scripts/utils/inventory`
+→ `scripts/utils/dot`, en el `$PATH` vía el symlink
+`shared/bin/.local/bin/dot` (mismo patrón que `git-status-report`). Ahora
+también ejecuta:
+- `dot <contexto> <script> [args…]` ejecuta el script directamente (`exec`).
+  Rechaza `core/` y rutas con `/`.
+- `dot [<query>]` abre el picker; tras elegir pide argumentos opcionales y
+  confirmación `[y/N]` (por defecto cancela) — se mantiene la protección
+  frente a scripts destructivos. Esc en `fzf` sale con 0.
+- `docs::parse` solo se llama si `--help`/`--version` es el **primer**
+  argumento: `docs::parse` mira todos los argumentos, así que si no,
+  `dot git effort --help` habría mostrado la ayuda de `dot`.
+- `DOTFILES` cae a `$HOME/.dotfiles-stow` si no está definido (solo lo
+  exporta el `.zshrc` de macOS).
+- Probado: modo directo (incl. `--help` del script destino, errores de
+  script inexistente/`core`/`../..`, y `/bin/bash` 3.2 sin `DOTFILES`), y
+  picker real en `tmux` (Esc, respuesta N, y con y sin argumentos).
+
 ---
 
 ## 10. [x] `self/install` dispara un prompt de sudo real al pedir `--help`

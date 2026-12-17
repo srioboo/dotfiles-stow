@@ -69,7 +69,7 @@ Notes specific to this repo's `docs::parse` implementation
   `--help`.
 - `script::depends_on` (from `scripts/core/script.sh`) dies with a clear
   message if a command is missing — use it for any non-core binary the
-  script shells out to (see `scripts/utils/inventory`'s
+  script shells out to (see `scripts/utils/dot`'s
   `script::depends_on fzf` for a real example).
 
 After writing the file:

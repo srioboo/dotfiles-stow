@@ -54,11 +54,11 @@ every caller) — flag `set -e`/`set -euo pipefail` found inside
 
 For every `scripts/<context>/` executable, confirm it either calls
 `docs::parse "$@"` or implements its own safe `-h|--help` handling. This
-matters beyond style: `scripts/utils/inventory` auto-executes `<script>
+matters beyond style: `scripts/utils/dot` auto-executes `<script>
 --help` for every entry just to render its fzf preview, with no
 confirmation. A script that doesn't special-case `--help` and instead runs
 its real logic would fire destructively the moment someone arrows past it
-in `inventory`. Flag any executable where `--help`/`-h` is not provably a
+in `dot`. Flag any executable where `--help`/`-h` is not provably a
 no-op.
 
 ### 4. Dead code / orphaned files

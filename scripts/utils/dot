@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# $DOTFILES is only exported by the macOS zshrc; fall back to the repo's
+# standard location so `dot` also works on Linux and from non-zsh shells.
+DOTFILES="${DOTFILES:-$HOME/.dotfiles-stow}"
+
+source "$DOTFILES/scripts/core/_main.sh"
+
+##? Find and run any script under scripts/<context>/
+#?? 3.0.0
+##?
+##? Usage:
+##?    dot                              Pick a script with fzf, then run it
+##?    dot <query>                      Same, with the fzf filter prefilled
+##?    dot <context> <script> [args...] Run scripts/<context>/<script> directly
+##?
+##? In the picker, type to filter, move with the arrow keys to preview each
+##? script's --help, and press enter to select it. You are then asked for
+##? optional arguments and for confirmation before anything runs (some
+##? scripts are destructive, e.g. system/empty_trash).
+##?
+##? scripts/core (sourced libraries, not executables) is always excluded.
+
+# docs::parse scans every argument for --help/--version, which would
+# swallow `dot <context> <script> --help`. Only handle them for dot itself.
+case "${1-}" in
+-h | --help | help | -v | --version | version) docs::parse "$1" ;;
+esac
+
+SCRIPTS_DIR="$DOTFILES/scripts"
+
+if [[ $# -ge 2 ]]; then
+	context="$1"
+	name="$2"
+	shift 2
+	target="$SCRIPTS_DIR/$context/$name"
+
+	if [[ $context == core || $context == */* || $name == */* || ! -f $target || ! -x $target ]]; then
+		echo "dot: no such script: $context/$name (run \`dot\` to browse)" >&2
+		exit 1
+	fi
+
+	exec "$target" "$@"
+fi
+
+script::depends_on fzf
+
+QUERY="${1:-}"
+
+# fzf exits non-zero on Esc/Ctrl-C: treat that as a normal cancel.
+SELECTED="$(
+	find "$SCRIPTS_DIR" -maxdepth 2 -mindepth 2 -type f -perm -u+x ! -path "$SCRIPTS_DIR/core/*" |
+		sed "s|^$SCRIPTS_DIR/||" |
+		sort |
+		fzf \
+			--query "$QUERY" \
+			--ansi \
+			--prompt "script> " \
+			--preview "$SCRIPTS_DIR/{} --help" \
+			--preview-window "right:60%:wrap"
+)" || exit 0
+
+read -rp "Arguments for $SELECTED (enter for none): " -a ARGS </dev/tty
+read -rp "Run \`$SELECTED${ARGS[*]+ ${ARGS[*]}}\`? [y/N] " ANSWER </dev/tty
+
+if [[ $ANSWER != [yY]* ]]; then
+	echo "Cancelled." >&2
+	exit 0
+fi
+
+exec "$SCRIPTS_DIR/$SELECTED" ${ARGS[@]+"${ARGS[@]}"}
