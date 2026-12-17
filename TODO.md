@@ -1025,21 +1025,96 @@ zsh interactiva, y `TEST_COLORS` abría una subshell en cada arranque.
 Verificado en bash y zsh: `$WARNING` sigue saliendo con color y
 `print_colors` funciona.
 
-### 21.5 — Resto: estilo/info de baja prioridad (no itemizado línea a línea)
+### 21.5 — [ ] Resto: estilo/info de baja prioridad
 
-~84 `SC2086` (variables sin comillas) repartidas en 27 ficheros,
-concentradas en `shared/bin/.local/bin/dot-install.sh` (21, ya borrado el
-2026-12-12, así que quedan ~63) y `scripts/git/effort` (17); resto disperso en `SC2155`
-("declare and assign separately"), `SC2006` (backticks en vez de `$(...)`),
-`SC2196`/`SC2162`/`SC2059`/`SC2329`/etc. — avisos de estilo sin riesgo de
-comportamiento, mismo patrón repetido muchas veces en el repo heredado del
-framework "dotly"/42.
+**Estado actual** (re-pasada 2026-12-17, ShellCheck 0.12.0, mismo alcance
+que la tarea 21): **174 avisos en 66 ficheros** — 19 `error`, 37 `warning`,
+118 `note`. Ninguno es un bug confirmado; se dividen en los bloques de
+abajo, ordenados por relación valor/esfuerzo.
 
-**Sugerencia**: cuando se decida abordar esta tarea, empezar por 21.1
-(único hallazgo con impacto real confirmado hoy), luego 21.2, documentar
-21.3 con comentarios inline, decidir 21.4 (¿borrar o dejar como
-placeholders?), y dejar 21.5 para una pasada de limpieza de estilo aparte
-si se considera que merece la pena el esfuerzo.
+#### 21.5.1 — [ ] `SC2148` ×19: librerías sourceadas sin shebang ni directiva
+
+ShellCheck lo marca como `error`, pero no lo es: son ficheros que solo se
+cargan con `source`, sin shebang a propósito. Arreglo mecánico: añadir
+`# shellcheck shell=bash` en la línea 1 (no un shebang, para no sugerir que
+son ejecutables).
+
+- `scripts/core/log.sh`, `scripts/core/script.sh`
+- `scripts/package/package_managers/{apt,brew,cargo,dnf,pacman,yum}.sh`
+- `scripts/package/src/dump.sh`
+- `scripts/package/src/package_managers/{brew,cargo,composer,gem,mas,npm,pip}.sh`
+- `shared/bin/.local/bin/_colors.sh`, `shared/bin/.local/bin/_utils.sh`
+- `shared/bin/.local/bin/dot-config-macos.sh` — ver 21.5.3, quizá borrar en
+  vez de anotar.
+
+#### 21.5.2 — [ ] `SC2034` ×17: variables "sin usar"
+
+- **Muertas de verdad** en `shared/bin/.local/bin/lib/_colors.sh` (cero
+  callers en el repo, comprobado con `grep -rn`): `COLORS_BOLD_RED`,
+  `COLORS_BOLD_GREEN`, `COLORS_BOLD_ORANGE`, `COLORS_BOLD_MAGENTA`,
+  `COLORS_RED_BRIGHT`, `COLORS_BLUE_BRIGHT`. Mismo caso que 21.4, pero en
+  la `_colors.sh` de `lib/`. Decidir: borrar o mantener como paleta
+  completa (y entonces silenciar con directiva a nivel de bloque).
+- **Falsos positivos** (librería sourceada, sí se usan desde fuera):
+  `COLORS_OK` (16 usos), `COLORS_ERROR` (28), `COLORS_WARNING` (7),
+  `COLORS_NOTE` (9) en `lib/_colors.sh`; `$WARNING` en la `_colors.sh`
+  plana (la usa `42-dotfiles/config/zsh/source-tools.sh`). Silenciar con
+  `# shellcheck disable=SC2034` + motivo.
+- `scripts/shell/zsh:32` — `i` en `for i in $(seq 1 10)`: contador de
+  bucle intencionado; cambiar a `_` o silenciar.
+
+#### 21.5.3 — [ ] Candidatos a código muerto detectados de pasada
+
+- `shared/bin/.local/bin/test_bash.sh` — vestigio del instalador "dotly"
+  (`DOTLY_LOG_FILE`, `DOTLY_INSTALLER`, flag `--continue` que asigna una
+  variable que nunca se lee, colores `red`/`green`/`purple`/`normal` sin
+  usar → 5 de los `SC2034`). Revisar si tiene algún uso; si no, borrar.
+- `shared/bin/.local/bin/dot-config-macos.sh` — sin shebang, sin permiso
+  de ejecución y sin ningún caller en el repo. Probablemente sustituido por
+  `scripts/mac/defaults`; confirmar y borrar.
+
+#### 21.5.4 — [ ] `SC2086` ×64: variables sin comillas
+
+Repartidas en 27 ficheros. Concentradas en `scripts/git/effort` (17) y
+`scripts/seo/sitemaps-extractor.sh` (7); el resto son 1-4 por fichero
+(`scripts/package/update_all` 4, `scripts/package/{install,uninstall,brew_cask_*}`
+2 cada uno, …). Revisar caso a caso: en algunos el word-splitting es
+intencionado (listas de paquetes pasadas a un comando) y la corrección
+correcta es un array, no comillas.
+
+#### 21.5.5 — [ ] Warnings de estilo/robustez sueltos
+
+- `SC2046` ×7 (`$(...)` sin comillas): `scripts/docker/prune`,
+  `scripts/git/{effort,show-remote-staled-branches,standup}`,
+  `scripts/utils/delete_dist_parameters`, `shared/bin/.local/bin/42_monitoring.sh`.
+- `SC2010`/`SC2011`/`SC2012` (`ls | grep`, `ls | xargs`):
+  `scripts/intellij/add_code_templates`, `scripts/package/export`,
+  `scripts/package/src/dump.sh`, `scripts/utils/open_intellij`,
+  `scripts/filesystem/count_files_recursive_per_directory`.
+- `SC2155` ×3 (`local x=$(...)` enmascara el exit code; importa con
+  `set -e`): `lib/_colors.sh:139`, `lib/_fs.sh:39`, `lib/_utils.sh:88`.
+- `SC2044` en `scripts/stow.sh:27` (`for` sobre salida de `find`): el
+  script principal del repo; rompería con nombres de paquete con espacios.
+- `SC2207` en `scripts/git/effort:215`.
+- `SC1090` ×2 (`source` no constante) en `scripts/core/_main.sh` y
+  `scripts/package/add`: esperado, silenciar con `# shellcheck source=/dev/null`.
+- `SC2064` en `lib/_utils.sh:124` (`trap "$exit_func" EXIT`): **intencionado**
+  (el nombre de la función debe expandirse al registrar el trap); silenciar
+  con motivo.
+
+#### 21.5.6 — [ ] Notas (`SC2004`, `SC2126`, `SC2059`, `SC2196`, `SC2162`, `SC2006`, …)
+
+~40 notas de estilo puro (`$` innecesario en `$(( ))`, `grep | wc -l` →
+`grep -c`, `egrep` → `grep -E`, `read` sin `-r`, backticks…). Más los
+`SC1091` (×8, "not following" — esperado sin `-x`) y `SC2329` (×4,
+funciones invocadas indirectamente, p. ej. vía `docs::parse`/dispatch).
+Pasada de limpieza opcional.
+
+**Orden sugerido**: 21.5.3 (borrar reduce el resto) → 21.5.1 → 21.5.2 →
+21.5.5 → 21.5.4 → 21.5.6.
+
+**Estado**: 21.1–21.4 resueltas (2026-12-12). Queda 21.5; la tarea 21 se
+cierra cuando se complete o se decida dejar 21.5.6 sin hacer.
 
 ---
 
