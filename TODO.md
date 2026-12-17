@@ -997,6 +997,11 @@ esos 5 ficheros.
   devolviendo el upstream.
 - Verificado: `bash -n` correcto en los 7 ficheros y 0 avisos
   SC2154/SC1083.
+- **Corrección** (sesión 2026-12-17): quedaba una copia duplicada sin
+  arreglar en `shared/bin/.local/bin/git-status-report.sh`. Borrada; en su
+  lugar, `shared/bin/.local/bin/git-status-report` es un symlink relativo a
+  `scripts/git/git-status-report.sh` (única fuente), así que sigue en el
+  `$PATH` vía stow (`~/.local/bin/git-status-report`).
 
 ### 21.4 — [x] Código muerto detectado de pasada (en la `_colors.sh` vieja y plana)
 
