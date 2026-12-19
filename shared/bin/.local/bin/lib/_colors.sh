@@ -16,12 +16,10 @@ COLORS_UNDERLINE=""       # Underlined text
 
 # Foreground colors
 COLORS_RED=""
-COLORS_RED_BRIGHT=""
 COLORS_GREEN=""
 COLORS_ORANGE=""
 COLORS_NAVY=""
 COLORS_BLUE=""
-COLORS_BLUE_BRIGHT=""
 COLORS_AQUA=""
 COLORS_MAGENTA=""
 COLORS_GRAY=""
@@ -37,12 +35,6 @@ COLORS_BG_AQUA=""
 COLORS_BG_MAGENTA=""
 COLORS_BG_GRAY=""
 COLORS_BG_WHITE=""
-
-# Combined modifiers
-COLORS_BOLD_RED=""
-COLORS_BOLD_GREEN=""
-COLORS_BOLD_ORANGE=""
-COLORS_BOLD_MAGENTA=""
 
 # Message type colors
 COLORS_WARNING=""         # PREFIX: WARNING:
@@ -63,12 +55,10 @@ colors::_init_tput() {
 		COLORS_UNDERLINE=$(tput smul)
 
 		COLORS_RED=$(tput setaf 9)
-		COLORS_RED_BRIGHT=$(tput setaf 1)
 		COLORS_GREEN=$(tput setaf 10)
 		COLORS_ORANGE=$(tput setaf 11)
 		COLORS_NAVY=$(tput setaf 4)
 		COLORS_BLUE=$(tput setaf 12)
-		COLORS_BLUE_BRIGHT=$(tput setaf 12)
 		COLORS_AQUA=$(tput setaf 14)
 		COLORS_MAGENTA=$(tput setaf 13)
 		COLORS_GRAY=$(tput setaf 8)
@@ -94,12 +84,10 @@ colors::_init_ansi() {
 	COLORS_UNDERLINE='\033[0;4m'
 
 	COLORS_RED='\033[1;31m'
-	COLORS_RED_BRIGHT='\033[1;31m'
 	COLORS_GREEN='\033[1;32m'
 	COLORS_ORANGE='\033[1;33m'
 	COLORS_NAVY='\033[0;34m'
 	COLORS_BLUE='\033[1;34m'
-	COLORS_BLUE_BRIGHT='\033[1;34m'
 	COLORS_AQUA='\033[1;36m'
 	COLORS_MAGENTA='\033[1;35m'
 	COLORS_GRAY='\033[1;30m'

@@ -1083,6 +1083,15 @@ y funciona; las 13 librerías de `package_managers/` se pueden sourcear; y
   `COLORS_RED_BRIGHT`, `COLORS_BLUE_BRIGHT`. Mismo caso que 21.4, pero en
   la `_colors.sh` de `lib/`. Decidir: borrar o mantener como paleta
   completa (y entonces silenciar con directiva a nivel de bloque).
+  **Resuelto** (sesión 2026-12-19, a petición del usuario: borrar): quitadas
+  las seis de sus tres sitios (declaración vacía, rama `tput` y fallback
+  ANSI; −12 líneas, incluido el bloque "Combined modifiers", que quedaba
+  vacío). Verificado: ninguna referencia en el repo, `bash -n` y
+  ShellCheck sin avisos nuevos, las dos ramas (`tput` y ANSI con
+  `TERM=dumb`) siguen pintando, `lib/_utils.sh`/`_fs.sh`/`_validation.sh`
+  cargan con `set -euo pipefail`, y todas las `COLORS_*` que usan ellas y
+  `bin/dot-install` siguen definidas. Quedan 6 `SC2034` (los dos puntos
+  de abajo).
 - **Falsos positivos** (librería sourceada, sí se usan desde fuera):
   `COLORS_OK` (16 usos), `COLORS_ERROR` (28), `COLORS_WARNING` (7),
   `COLORS_NOTE` (9) en `lib/_colors.sh`; `$WARNING` en la `_colors.sh`
