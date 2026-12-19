@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # no color and variations variables
 NC=""
 BOLD=""

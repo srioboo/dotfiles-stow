@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 gem::is_macos_default() {
 	current_ruby_path=$(command -v ruby)
 	default_ruby_path="/usr/bin/ruby"

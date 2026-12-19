@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 source "$DOTFILES/scripts/core/platform.sh"
 
 DUMPS_DIR="$DOTFILES/scripts/package/dumps"

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 composer::update_all() {
 	script::depends_on jq
 

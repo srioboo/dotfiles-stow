@@ -1049,9 +1049,10 @@ Verificado en bash y zsh: `$WARNING` sigue saliendo con color y
 que la tarea 21): **174 avisos en 66 ficheros** — 19 `error`, 37 `warning`,
 118 `note`. Ninguno es un bug confirmado; se dividen en los bloques de
 abajo, ordenados por relación valor/esfuerzo. Tras 21.5.3: **168 avisos en
-64 ficheros** (18 `error`, 32 `warning`, 118 `note`).
+64 ficheros** (18 `error`, 32 `warning`, 118 `note`). Tras 21.5.1: **150
+avisos en 49 ficheros**, ya **sin ningún `error`** (32 `warning`, 118 `note`).
 
-#### 21.5.1 — [ ] `SC2148` ×18 (eran 19): librerías sourceadas sin shebang ni directiva
+#### 21.5.1 — [x] `SC2148` ×18 (eran 19): librerías sourceadas sin shebang ni directiva
 
 ShellCheck lo marca como `error`, pero no lo es: son ficheros que solo se
 cargan con `source`, sin shebang a propósito. Arreglo mecánico: añadir
@@ -1063,6 +1064,16 @@ son ejecutables).
 - `scripts/package/src/dump.sh`
 - `scripts/package/src/package_managers/{brew,cargo,composer,gem,mas,npm,pip}.sh`
 - `shared/bin/.local/bin/_colors.sh`, `shared/bin/.local/bin/_utils.sh`
+
+**Resuelto** (sesión 2026-12-19): añadido `# shellcheck shell=bash` como
+línea 1 de los 18 ficheros (permisos intactos). 0 avisos `SC2148`; la
+directiva no destapa avisos nuevos (los dos que salen en estos ficheros,
+`SC2010` en `dump.sh` y `SC2034` de `$WARNING`, ya estaban en 21.5.5 y
+21.5.2). De paso se confirmó que la `_utils.sh` plana **no** es código
+muerto: la cargan `42-dotfiles/config/zsh/source-tools.sh` y `dot-test.sh`.
+Verificado: `bash -n` en los 18; `_main.sh` (con `log.sh`/`script.sh`) carga
+y funciona; las 13 librerías de `package_managers/` se pueden sourcear; y
+`_colors.sh` + `_utils.sh` siguen funcionando sourceadas desde zsh.
 
 #### 21.5.2 — [ ] `SC2034` ×12 (eran 17; 5 eran de `test_bash.sh`, borrado en 21.5.3): variables "sin usar"
 
