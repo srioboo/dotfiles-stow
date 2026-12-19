@@ -12,7 +12,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-find . -type f -name "*parameters.yml.dist" | while read line; do
-  rm $(echo ${line} | sed "s/.yml.dist/.yml/")
+find . -type f -name "*parameters.yml.dist" | while read -r line; do
+  rm "${line%.yml.dist}.yml"
   echo "$line deleted"
 done

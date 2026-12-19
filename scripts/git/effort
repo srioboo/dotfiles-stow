@@ -114,7 +114,7 @@ effort() {
   [ $? -gt 0 ] && exit 255
 
   # Ensure it's not just an empty line
-  if [ -z "$(head -c 1 <<<$(echo $commit_dates))" ]; then
+  if [[ -z ${commit_dates//[[:space:]]/} ]]; then
     exit 0
   fi
 
@@ -209,12 +209,10 @@ export columns
 
 # [path ...]
 
-if test "${#paths}" -eq 0; then
-  save_ifs=$IFS
-  IFS=$(echo -en "\n\b")
-  paths=($(git ls-files))
-  IFS=$save_ifs
-  unset save_ifs
+if test "${#paths[@]}" -eq 0; then
+  while IFS= read -r file; do
+    paths+=("$file")
+  done < <(git ls-files)
 fi
 
 # hide cursor

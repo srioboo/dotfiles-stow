@@ -13,8 +13,12 @@ source "$DOTFILES/scripts/core/_main.sh"
 docs::parse "$@"
 
 toolbox_intellij_dir="$HOME/Library/Application Support/JetBrains/Toolbox/apps/IDEA-U/ch-0"
-intellij_version=$(ls "${toolbox_intellij_dir}" | sort -r | head -n 1)
-intellij_folder=$(ls "$toolbox_intellij_dir/$intellij_version" | grep '.app$')
-intellij_bin_path="$toolbox_intellij_dir/$intellij_version/$intellij_folder/Contents/MacOS/idea"
+# Globs expand sorted, so the last match is the highest version (as `sort -r | head -1` did)
+intellij_app=""
+for app in "$toolbox_intellij_dir"/*/*.app; do
+	[[ -d $app ]] && intellij_app="$app"
+done
+[[ -n $intellij_app ]] || die "IntelliJ not found in $toolbox_intellij_dir"
+intellij_bin_path="$intellij_app/Contents/MacOS/idea"
 
 open -a "$intellij_bin_path"

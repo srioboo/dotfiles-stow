@@ -84,7 +84,10 @@ package::python_import() {
 package::npm_dump() {
 	mkdir -p "$DUMPS_DIR"
 
-	ls -1 "${HOMEBREW_PREFIX:-/usr/local}/lib/node_modules" | grep -v npm >"$NPM_DUMP_FILE_PATH"
+	local module
+	for module in "${HOMEBREW_PREFIX:-/usr/local}/lib/node_modules"/*; do
+		[[ -e $module && $(basename "$module") != *npm* ]] && basename "$module"
+	done >"$NPM_DUMP_FILE_PATH"
 }
 
 package::npm_import() {

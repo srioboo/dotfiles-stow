@@ -32,7 +32,7 @@ cpu_fin=$(printf "%.1f" $cpu_op)
 lboot=$(who -b | awk '$1 == "system" {print $3 " " $4}')
 
 # LVM Use
-lvm=$(if [ $(lsblk | grep "lvm" | wc -l) -gt 0 ]; then echo yes; else echo no; fi)
+lvm=$(if lsblk | grep -q "lvm"; then echo yes; else echo no; fi)
 
 # TCP conexions
 tcp=$(ss -ta | grep ESTAB | wc -l)

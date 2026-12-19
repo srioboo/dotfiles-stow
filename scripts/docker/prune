@@ -12,5 +12,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-docker stop $(docker ps -a -q)
+# xargs -r: with no containers, skip `docker stop` (it errors with no
+# arguments, which under set -e aborted the script before the prune)
+docker ps -a -q | xargs -r docker stop
 yes | docker system prune -a

@@ -85,7 +85,8 @@ utils::abspath() {
 utils::script_dir() {
 	local source="${BASH_SOURCE[0]}"
 	while [[ -L "$source" ]]; do
-		local dir=$(cd -P "$(dirname "$source")" && pwd)
+		local dir
+		dir=$(cd -P "$(dirname "$source")" && pwd)
 		source=$(readlink "$source")
 		[[ $source != /* ]] && source="$dir/$source"
 	done
@@ -121,6 +122,7 @@ utils::in_array() {
 # Usage: utils::on_exit cleanup_function
 utils::on_exit() {
 	local exit_func="$1"
+	# shellcheck disable=SC2064 # expand now on purpose: $exit_func is local and gone by exit time
 	trap "$exit_func" EXIT
 }
 

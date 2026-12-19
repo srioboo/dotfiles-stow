@@ -125,7 +125,8 @@ colors::init() {
 colors::print_all() {
 	local x=1
 	while [ $x -le 255 ]; do
-		local color="$(tput bold; tput setaf "$x")"
+		local color
+		color="$(tput bold; tput setaf "$x")"
 		echo "${color}tput setaf $x${COLORS_NC}"
 		((x++))
 	done

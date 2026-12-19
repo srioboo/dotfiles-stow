@@ -1154,7 +1154,7 @@ Repartidas en 27 ficheros. Concentradas en `scripts/git/effort` (17) y
 intencionado (listas de paquetes pasadas a un comando) y la corrección
 correcta es un array, no comillas.
 
-#### 21.5.5 — [ ] Warnings de estilo/robustez sueltos
+#### 21.5.5 — [x] Warnings de estilo/robustez sueltos
 
 - `SC2046` ×7 (`$(...)` sin comillas): `scripts/docker/prune`,
   `scripts/git/{effort,show-remote-staled-branches,standup}`,
@@ -1173,6 +1173,57 @@ correcta es un array, no comillas.
 - `SC2064` en `lib/_utils.sh:124` (`trap "$exit_func" EXIT`): **intencionado**
   (el nombre de la función debe expandirse al registrar el trap); silenciar
   con motivo.
+
+**Resuelto** (sesión 2026-12-19) — 19 de 20 arreglados y el 20º
+(`add_code_templates`) borrado (ver abajo). Total: **107 avisos en 36
+ficheros**, todos `note` — **0 `error`, 0 `warning`**. Cambios:
+- **Bug real** en `scripts/git/standup`: `--since=$(…)` sin comillas → los
+  lunes `--since=last friday` se partía en dos argumentos y git tomaba
+  `friday` como revisión. Entrecomillados `--since` y `--author`;
+  comprobado con `GIT_TRACE` (y `date` espiado devolviendo `Mon`) que llega
+  `'--since=last friday'` como un solo argumento.
+- `scripts/docker/prune`: `docker ps -aq | xargs -r docker stop`. Antes,
+  sin contenedores, `docker stop` sin argumentos fallaba y `set -e`
+  abortaba **antes** del `prune`.
+- `scripts/stow.sh`: `while read` sobre `find` y `LEVEL` como array (era
+  `$LEVEL` sin comillas, word-splitting intencionado). Con `stow` espiado:
+  14 llamadas = 14 paquetes (`shared/` + `macos/`), mismos argumentos.
+- `count_files_recursive_per_directory`: bucle sobre `./*/` en vez de
+  `ls | xargs sh -c` (que además metía el nombre del directorio dentro de
+  un `sh -c`). Misma salida (`./dir/ N`), probado con un directorio con
+  espacios y con uno vacío.
+- `delete_dist_parameters`: `rm "${line%.yml.dist}.yml"` y `read -r`.
+- `show-remote-staled-branches`: `while read` + `printf`, `egrep` →
+  `grep -E`, y `|| true` para que sin ramas no salga con error por
+  `pipefail`.
+- `effort`: `${#paths}` (longitud del **primer elemento**, no del array) →
+  `${#paths[@]}`; relleno de `paths` con `while read` en vez de
+  `paths=($(git ls-files))` con `IFS` trucado; comprobación de línea vacía
+  con `${commit_dates//[[:space:]]/}`.
+- npm en `package/export` y `package/src/dump.sh`: glob en vez de
+  `ls | grep -v npm`, manteniendo la semántica (excluye cualquier nombre
+  que contenga `npm`). Probado con `npm`, `npm-check`, `typescript`, `@scope`.
+- `open_intellij`: glob `*/*.app` (la última coincidencia es la versión más
+  alta, como hacía `sort -r | head -1`) + `die` claro si no hay IntelliJ.
+- `42_monitoring.sh`: `lsblk | grep -q lvm` (POSIX, es `#!/bin/sh`).
+- `SC2155` ×3: `local x; x=$(…)`. `SC1090` ×2 y `SC2064`: directivas con
+  motivo.
+- Verificado: `bash -n`/`sh -n` en los 16 ficheros, 0 warnings en ellos, y
+  pruebas de comportamiento con comandos externos espiados (`stow`,
+  `docker`, `open`, `lsblk`, `date`) — nada se ejecutó contra el sistema.
+
+**Borrado** (a petición del usuario): `scripts/intellij/add_code_templates`
+hace `rm -rf` de `~/Library/Preferences/IntelliJIdea*/fileTemplates` y
+luego lo enlaza a `$DOTFILES/editors/intellij/Code Templates/`, que **ya
+no existe** (`editors/` se eliminó en la tarea 19): ejecutarlo borra las
+plantillas reales y deja un symlink roto. Además, `~/Library/Preferences/
+IntelliJIdea*` es el layout anterior a 2020. Sin callers; era el único
+script de `scripts/intellij/`, así que el contexto desaparece.
+
+**Hallazgo nuevo**: `scripts/git/effort` no imprime nada **ni con la
+versión anterior a este cambio** (comparado en un repo de prueba, con y
+sin rutas, con pseudo-TTY). Con `TERM=dumb` muere en `tput civis` por
+`set -e`. Roto antes de 21.5.5; pendiente de investigar aparte.
 
 #### 21.5.6 — [ ] Notas (`SC2004`, `SC2126`, `SC2059`, `SC2196`, `SC2162`, `SC2006`, …)
 

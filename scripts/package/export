@@ -21,5 +21,7 @@ mkdir -p "$DOTFILES/scripts/package/dumps"
 pip freeze >"$DOTFILES/scripts/package/dumps/python-requirements.txt"
 echo 'Python apps exported!'
 
-ls -1 /usr/local/lib/node_modules | grep -v npm >"$DOTFILES/scripts/package/dumps/npm-global_modules.txt"
+for module in /usr/local/lib/node_modules/*; do
+	[[ -e $module && $(basename "$module") != *npm* ]] && basename "$module"
+done >"$DOTFILES/scripts/package/dumps/npm-global_modules.txt"
 echo 'NPM apps exported!'

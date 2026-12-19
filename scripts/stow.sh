@@ -6,7 +6,7 @@ OS=$(uname -s)
 # --no-folding avoids whole-directory symlinks (e.g. ~/.local/bin), which
 # break as soon as a second package (shared + linux/macos) needs to place a
 # file in that same directory.
-LEVEL="--verbose=0 --no-folding"
+LEVEL=(--verbose=0 --no-folding)
 
 
 # -------------------------------------------------
@@ -14,7 +14,7 @@ LEVEL="--verbose=0 --no-folding"
 # -------------------------------------------------
 stow_pkg() {
   # echo "stow -d $1 -t $HOME $2"
-  stow -d "$1" -t "$HOME" "$2" $LEVEL
+  stow -d "$1" -t "$HOME" "$2" "${LEVEL[@]}"
 }
 
 # -------------------------------------------------
@@ -24,12 +24,12 @@ stow_modules() {
     echo "🔗 Stowing dotfile modules in $2"
     # cd "$DOTFILES_DIR"
 
-    for module in $(find "$1/$2" -maxdepth 1 -mindepth 1 -type d -exec basename {} \;); do
+    while IFS= read -r module; do
         # backup_conflicts "$module"
         echo "  📁 Stowing $module"
         stow_pkg "$1/$2" "$module"
         # stow "$module"
-    done
+    done < <(find "$1/$2" -maxdepth 1 -mindepth 1 -type d -exec basename {} \;)
 }
 
 # Siempre se aplica lo compartido

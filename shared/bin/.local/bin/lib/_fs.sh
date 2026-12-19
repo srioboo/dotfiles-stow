@@ -36,7 +36,8 @@ fs::create_symlink() {
 	fi
 	
 	# Create parent directory if needed
-	local target_dir="$(dirname "$target")"
+	local target_dir
+	target_dir="$(dirname "$target")"
 	if [[ ! -d "$target_dir" ]]; then
 		mkdir -p "$target_dir" || {
 			echo -e "${COLORS_ERROR} Could not create directory: ${COLORS_BLUE}$target_dir${COLORS_NC}"

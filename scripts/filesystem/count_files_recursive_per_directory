@@ -12,4 +12,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-ls -d ./*/ | xargs -I _ sh -c "find \"_\" -type f | wc -l | xargs echo \"_\""
+for dir in ./*/; do
+	[[ -d $dir ]] || continue # no subdirectories: the glob stays literal
+	echo "$dir $(find "$dir" -type f | wc -l | tr -d ' ')"
+done

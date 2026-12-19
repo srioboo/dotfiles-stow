@@ -26,6 +26,7 @@ package::install() {
 	# unsupported package manager
 	[ ! -f "$file" ] && exit 4
 
+	# shellcheck source=/dev/null # package manager chosen at runtime
 	source "$file"
 
 	local -r install_command="${package_manager}::install"
