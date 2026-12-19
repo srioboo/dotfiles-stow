@@ -30,6 +30,7 @@ WHITE_BG=""
 WARNING=""
 
 # function to activate colors
+# shellcheck disable=SC2034 # $WARNING is used by 42-dotfiles/config/zsh/source-tools.sh
 activate_color() {
 	if tput setaf 1 &> /dev/null; then
 		tput sgr0

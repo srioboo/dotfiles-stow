@@ -1075,7 +1075,7 @@ Verificado: `bash -n` en los 18; `_main.sh` (con `log.sh`/`script.sh`) carga
 y funciona; las 13 librerías de `package_managers/` se pueden sourcear; y
 `_colors.sh` + `_utils.sh` siguen funcionando sourceadas desde zsh.
 
-#### 21.5.2 — [ ] `SC2034` ×12 (eran 17; 5 eran de `test_bash.sh`, borrado en 21.5.3): variables "sin usar"
+#### 21.5.2 — [x] `SC2034` ×12 (eran 17; 5 eran de `test_bash.sh`, borrado en 21.5.3): variables "sin usar"
 
 - **Muertas de verdad** en `shared/bin/.local/bin/lib/_colors.sh` (cero
   callers en el repo, comprobado con `grep -rn`): `COLORS_BOLD_RED`,
@@ -1099,6 +1099,20 @@ y funciona; las 13 librerías de `package_managers/` se pueden sourcear; y
   `# shellcheck disable=SC2034` + motivo.
 - `scripts/shell/zsh:32` — `i` en `for i in $(seq 1 10)`: contador de
   bucle intencionado; cambiar a `_` o silenciar.
+
+**Resuelto el resto** (sesión 2026-12-19):
+- Falsos positivos: una sola directiva
+  `# shellcheck disable=SC2034 # <motivo>` encima de la función que asigna
+  las variables (`colors::init` en `lib/_colors.sh`, `activate_color` en la
+  `_colors.sh` plana) — una directiva antes de una función cubre toda la
+  función, así que no hace falta una por variable, y SC2034 sigue activo
+  en el resto del fichero.
+- `scripts/shell/zsh`: `i` → `_` en los **dos** bucles de benchmark
+  (ShellCheck solo marcaba el segundo, pero son iguales).
+- Verificado: `bash -n` en los 3 ficheros; las variables siguen saliendo
+  con color (bash para `lib/`, zsh para la plana); `dot shell zsh --help`
+  correcto. **0 `SC2034`** en todo el repo. Total: **138 avisos en 48
+  ficheros** (20 `warning`, 118 `note`).
 
 #### 21.5.3 — [x] Candidatos a código muerto detectados de pasada
 

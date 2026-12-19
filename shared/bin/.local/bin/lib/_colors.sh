@@ -109,6 +109,7 @@ colors::_init_ansi() {
 # ============================================================================
 
 # Initialize colors for the terminal
+# shellcheck disable=SC2034 # COLORS_* prefixes are used by the scripts that source this library
 colors::init() {
 	colors::_init_tput
 	colors::_init_ansi
