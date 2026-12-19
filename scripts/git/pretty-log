@@ -22,6 +22,6 @@ commit=$(
       --preview-window right:35%
 )
 
-commit_hash=$(echo ${commit} | awk '{print $2}')
+commit_hash=$(echo "${commit}" | awk '{print $2}')
 
-echo ${commit_hash} | tr -d '\n' | pbcopy
+printf '%s' "${commit_hash}" | pbcopy

@@ -12,4 +12,4 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-tail -f $1 | egrep -v "$2" | jq
+tail -f "$1" | grep -Ev "$2" | jq

@@ -12,4 +12,4 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-lsof -n -i4TCP:$1 | grep LISTEN
+lsof -n -i4TCP:"$1" | grep LISTEN

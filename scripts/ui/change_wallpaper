@@ -44,7 +44,7 @@ elif [ -n "$WALLPAPER_FILENAME" ]; then
     echo "🖌️  Painting a wallpaper full of $WALLPAPER_FILENAME and saving it for further usage"
     WALLPAPER_COLOR=$WALLPAPER_FILENAME
 
-    convert -size 128x128 xc:$WALLPAPER_COLOR $COLOR_WALLPAPER_FILE_PATH
+    convert -size 128x128 xc:"$WALLPAPER_COLOR" "$COLOR_WALLPAPER_FILE_PATH"
 
     WALLPAPER_FILE_PATH="$COLOR_WALLPAPER_FILE_PATH"
   fi

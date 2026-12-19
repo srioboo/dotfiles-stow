@@ -15,16 +15,16 @@ if [ $# -ne 2 ]; then
 	menuHelp
 else
 	# obtener la ruta
-	curl -s $1 -o temp.txt
+	curl -s "$1" -o temp.txt
 
 	# buscar la palabra en el fichero
 	if [ $# != 0 ]; then
-		COUNT=`grep $2 -c temp.txt || true`
-		FIRST_LINE=`grep -n $2 temp.txt | head -n1 | awk -F: '{ print $1 }' || true`
+		COUNT=`grep -c -- "$2" temp.txt || true`
+		FIRST_LINE=`grep -n -- "$2" temp.txt | head -n1 | awk -F: '{ print $1 }' || true`
 		grep "Sitemap" temp.txt | awk -F': ' '{ print $2 }' > sitemaps.txt || true
-		if [ $COUNT == 0 ]; then
+		if [ "$COUNT" == 0 ]; then
 			echo "No se ha encontrado la palabra \"$2\""
-		elif [ $COUNT == 1 ]; then
+		elif [ "$COUNT" == 1 ]; then
 			echo "La palabra \"$2\" aparece $COUNT vez"
 			echo "Aparece unicamente en la línea $FIRST_LINE"
 		else	
@@ -38,8 +38,8 @@ else
 		# for(SITES in ALL_SITEMAPS)
 		for LINE in $LINES
 		do
-			echo $LINE
-			wget $LINE
+			echo "$LINE"
+			wget "$LINE"
 		done
 	fi
 fi

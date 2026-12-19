@@ -12,6 +12,6 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-ps aux | grep $1 | grep -v grep | grep -v kill_named | awk '{print $2}' | xargs kill -9
+ps aux | grep -- "$1" | grep -v grep | grep -v kill_named | awk '{print $2}' | xargs kill -9
 
 echo 'done!'

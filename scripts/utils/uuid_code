@@ -13,7 +13,7 @@ source "$DOTFILES/scripts/core/_main.sh"
 docs::parse "$@"
 
 uuid=$(uuidgen | tr '[:upper:]' '[:lower:]')
-echo -n $uuid | pbcopy
-echo $uuid
+printf '%s' "$uuid" | pbcopy
+echo "$uuid"
 
 osascript -e 'display notification "'"$uuid"'" with title "UUID copied to the clipboard"'

@@ -37,9 +37,11 @@ brew cleanup
 
 echo ''
 echo '⚡️ ZSH Zim'
-zsh ${ZIM_HOME}/zimfw.zsh upgrade
-zsh ${ZIM_HOME}/zimfw.zsh update
-zsh ${ZIM_HOME}/zimfw.zsh uninstall & zsh ${ZIM_HOME}/zimfw.zsh install
+zsh "${ZIM_HOME}/zimfw.zsh" upgrade
+zsh "${ZIM_HOME}/zimfw.zsh" update
+# Sequential: these were joined with `&`, running both at once on the same modules dir
+zsh "${ZIM_HOME}/zimfw.zsh" uninstall
+zsh "${ZIM_HOME}/zimfw.zsh" install
 
 echo ''
 echo '📜 tldr'

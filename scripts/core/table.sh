@@ -39,7 +39,6 @@ function trimString() {
 function table::print() {
 
   local -r delimiter="${1}"
-  echo $delimiter
   local -r data="$(removeEmptyLines "${2}")"
 
   if [[ "${delimiter}" != '' && "$(isEmptyString "${data}")" == 'false' ]]; then

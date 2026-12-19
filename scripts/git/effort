@@ -76,21 +76,21 @@ active_days() {
 
 color_for() {
   if [ "$to_tty" = true ]; then
-    if [ $1 -gt 200 ]; then
+    if [ "$1" -gt 200 ]; then
       color="$(tputq setaf 1)$(tputq bold)"
-    elif [ $1 -gt 150 ]; then
+    elif [ "$1" -gt 150 ]; then
       color="$(tputq setaf 1)" # red
-    elif [ $1 -gt 125 ]; then
+    elif [ "$1" -gt 125 ]; then
       color="$(tputq setaf 2)$(tputq bold)"
-    elif [ $1 -gt 100 ]; then
+    elif [ "$1" -gt 100 ]; then
       color="$(tputq setaf 2)" # green
-    elif [ $1 -gt 75 ]; then
+    elif [ "$1" -gt 75 ]; then
       color="$(tputq setaf 5)$(tputq bold)"
-    elif [ $1 -gt 50 ]; then
+    elif [ "$1" -gt 50 ]; then
       color="$(tputq setaf 5)" # purplish
-    elif [ $1 -gt 25 ]; then
+    elif [ "$1" -gt 25 ]; then
       color="$(tputq setaf 3)$(tputq bold)"
-    elif [ $1 -gt 10 ]; then
+    elif [ "$1" -gt 10 ]; then
       color="$(tputq setaf 3)" # yellow
     else
       color="$(tputq sgr0)" # default color
@@ -122,7 +122,7 @@ effort() {
   color='90'
 
   # ignore <= --above
-  test $commits -le $above && exit 0
+  test "$commits" -le "$above" && exit 0
 
   # commits
   color_for $(($commits - $above))
@@ -130,17 +130,17 @@ effort() {
   dot="."
   f_dot="$path"
   i=0
-  while test $i -lt $(($columns - $len)); do
+  while test "$i" -lt $((columns - len)); do
     f_dot=$f_dot$dot
     i=$(($i + 1))
   done
 
-  msg=$(printf "  ${color}%s %-10d" "$f_dot" $commits)
+  msg=$(printf "  ${color}%s %-10d" "$f_dot" "$commits")
 
   # active days
   active=$(active_days "$commit_dates")
   color_for $(($active - $above))
-  msg="$msg $(printf "${color} %d${reset_color}\n" $active)"
+  msg="$msg $(printf "${color} %d${reset_color}\n" "$active")"
   echo "$msg"
 }
 
@@ -162,7 +162,7 @@ sort_effort() {
   clear
   echo " "
   heading
-  sort <$tmp -rn -k 2
+  sort <"$tmp" -rn -k 2
 }
 
 declare -a paths=()
@@ -240,10 +240,10 @@ fi
 
 heading
 # send paths to effort
-printf "%s\0" "${paths[@]}" | xargs -0 -n 1 -P 4 -I % bash $bash_params -c "effort \"%\"" | tee $tmp
+printf "%s\0" "${paths[@]}" | xargs -0 -n 1 -P 4 -I % bash ${bash_params:+"$bash_params"} -c "effort \"%\"" | tee "$tmp"
 
 # if more than one path, sort and print
-test "$(wc -l $tmp | awk '{print $1}')" -gt 1 && sort_effort
+test "$(wc -l <"$tmp")" -gt 1 && sort_effort
 echo
 
 show_cursor_and_cleanup

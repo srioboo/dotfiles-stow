@@ -125,6 +125,6 @@ package::pacman_dump() {
 
 package::pacman_import() {
 	if [ -f "$PACMAN_DUMP_FILE_PATH" ]; then
-		yay -s "$(cat $PACMAN_DUMP_FILE_PATH)"
+		yay -s "$(cat "$PACMAN_DUMP_FILE_PATH")"
 	fi
 }

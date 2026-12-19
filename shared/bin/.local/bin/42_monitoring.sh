@@ -25,8 +25,8 @@ disk_percent=$(df -m | grep "/dev/" | grep -v "/boot" | awk '{disk_u += $3} {dis
 
 # CPU Load
 cpul=$(vmstat 1 2 | tail -1 | awk '{print $15}')
-cpu_op=$(expr 100 - $cpul)
-cpu_fin=$(printf "%.1f" $cpu_op)
+cpu_op=$(expr 100 - "$cpul")
+cpu_fin=$(printf "%.1f" "$cpu_op")
 
 # Last Boot
 lboot=$(who -b | awk '$1 == "system" {print $3 " " $4}')

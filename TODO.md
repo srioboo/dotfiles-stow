@@ -1002,6 +1002,11 @@ esos 5 ficheros.
   código shell.
 
 **Resuelto** (sesión 2026-12-12):
+- **⚠ Corrección (2026-12-19): esta premisa era falsa — ver tarea 22.**
+  `docs::parse` (la versión en bash puro de `documentation.sh`) **no**
+  define ninguna variable: solo gestiona `--help`/`--version`. Quien las
+  definía era el binario `docpars`, eliminado antes. Las directivas de
+  abajo silencian un bug real en vez de un falso positivo.
 - `SC2154`: comprobado en cada script que la variable sale de su línea
   `##? Usage:` (o de la opción `--thumb` en `optimize`). Añadido
   `# shellcheck disable=SC2154 # $<var> is set by docs::parse from the ##? Usage line`
@@ -1145,7 +1150,7 @@ y funciona; las 13 librerías de `package_managers/` se pueden sourcear; y
   no llaman a ninguno. ShellCheck: 0 avisos. **No se ha ejecutado** el
   script real (aplicaría los ajustes al sistema).
 
-#### 21.5.4 — [ ] `SC2086` ×64: variables sin comillas
+#### 21.5.4 — [x] `SC2086` ×64: variables sin comillas
 
 Repartidas en 27 ficheros. Concentradas en `scripts/git/effort` (17) y
 `scripts/seo/sitemaps-extractor.sh` (7); el resto son 1-4 por fichero
@@ -1153,6 +1158,41 @@ Repartidas en 27 ficheros. Concentradas en `scripts/git/effort` (17) y
 2 cada uno, …). Revisar caso a caso: en algunos el word-splitting es
 intencionado (listas de paquetes pasadas a un comando) y la corrección
 correcta es un array, no comillas.
+
+**Resuelto** (sesión 2026-12-19): 59 `SC2086` (las demás ya cayeron en
+21.5.3/21.5.5) en 24 ficheros → **0**. Total ShellCheck: **45 avisos en 19
+ficheros, todos `note`**. Revisados uno a uno; solo uno era splitting
+intencionado (`optimize`: `$extra_options` → array; y `$bash_params` en
+`effort` → `${bash_params:+"$bash_params"}`). Detrás de las comillas
+había **bugs reales**:
+- `scripts/core/table.sh`: `table::print` hacía `echo $delimiter` antes de
+  pintar la tabla (resto de depuración) → cada tabla salía precedida de
+  una línea con `,`. Borrada.
+- `scripts/package/{install,uninstall,brew_cask_install,brew_cask_uninstall}`:
+  sin argumento, `[[ -z $1 ]]` con `set -u` abortaba con
+  `$1: unbound variable` → `${1:-}`. Y los dos `brew_cask_*` usaban
+  `brew cask install|uninstall|list`, **eliminados de Homebrew** → `brew
+  install --cask`, `brew uninstall --cask`, `brew list --cask`.
+- `scripts/git/pretty-log`: `echo ${commit}` sin comillas, y la línea del
+  grafo empieza por `*` → en un directorio con ficheros, el glob se
+  expandía y se copiaba al portapapeles un **nombre de fichero** en vez del
+  hash. Reproducido en bash (`BBB_file` vs `abc1234`).
+- `scripts/git/find`: `--grep=$1` → buscar varias palabras rompía el
+  argumento. Comprobado con `GIT_TRACE`: llega `'--grep=ShellCheck false'`.
+- `scripts/package/update_all`: `zimfw uninstall & zimfw install` los
+  lanzaba **a la vez** sobre el mismo directorio de módulos → secuencial.
+- `shared/bin/.local/bin/test_time_is_odd.sh` (bug destapado al probar, ya
+  existía): `expr` sale con 1 cuando el resultado es 0, así que con
+  segundos pares `set -e` abortaba → `$((10#$DATE_SECONDS % 2))` (`10#`
+  evita el error octal con `08`/`09`). Probado con 00/07/08/09/28/41/59.
+- Resto: comillas en `due-diligence`, `git-co`, `top_stargazers`,
+  `tail_json` (+ `egrep` → `grep -E`), `mac/defaults`, `dump.sh`,
+  `kill_named`/`brew *` (`grep -- "$1"`), `sitemaps-extractor.sh`,
+  `port_owner`, `change_wallpaper`, `meteo_in`, `uuid_code` (`printf '%s'`
+  en vez de `echo -n`), `42_monitoring.sh`, y aritmética de `effort`.
+- Verificado: `bash -n`/`sh -n` en los 24 ficheros, 0 warnings, y pruebas
+  con comandos espiados (`brew`, `fzf`, `jpegoptim`, `curl`, `wget`,
+  `pbcopy`, `ps`, `kill`, `lsof`) — nada se ejecutó contra el sistema.
 
 #### 21.5.5 — [x] Warnings de estilo/robustez sueltos
 
@@ -1238,6 +1278,34 @@ Pasada de limpieza opcional.
 
 **Estado**: 21.1–21.4 resueltas (2026-12-12). Queda 21.5; la tarea 21 se
 cierra cuando se complete o se decida dejar 21.5.6 sin hacer.
+
+---
+
+## 22. [ ] Seis scripts dependen de variables que `docs::parse` ya no define
+
+**Dónde**: `scripts/filesystem/ddd` (`$path`), `scripts/git/git-co`
+(`$thing`), `scripts/github/top_stargazers` (`$repo`),
+`scripts/image/optimize` (`$filename`, `$thumb`),
+`scripts/mysql/truncate_database` (`$database_name`), `scripts/share/qr`
+(`$contents`).
+
+**Hallazgo** (sesión 2026-12-19, durante 21.5.4): estos scripts esperan
+que `docs::parse` cree variables a partir de su línea `##? Usage:`. Eso lo
+hacía el binario `docpars` (`eval "$(docpars -h "$doc" : "$@")"`), que se
+eliminó como dependencia (ver "Contexto de la auditoría"). La versión
+actual de `docs::parse` en `scripts/core/documentation.sh` solo gestiona
+`--help`/`--version`, así que con `set -u` estos scripts **siempre**
+fallan. Reproducido: `git-co other` → `thing: unbound variable`, rc=1.
+
+La tarea 21.3 lo tomó por un falso positivo de ShellCheck y añadió
+`# shellcheck disable=SC2154` — hay que quitar esas directivas al arreglarlo.
+
+**Opciones**:
+1. (Recomendada) Usar parámetros posicionales en cada script
+   (`thing="${1:?Usage: git-co <thing>}"`, `--thumb` con un `case`). Seis
+   cambios pequeños y explícitos.
+2. Reimplementar en `docs::parse` el parseo de `Usage:` que hacía
+   `docpars` — más código genérico y frágil para seis scripts.
 
 ---
 
