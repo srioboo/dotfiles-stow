@@ -1281,7 +1281,7 @@ cierra cuando se complete o se decida dejar 21.5.6 sin hacer.
 
 ---
 
-## 22. [ ] Seis scripts dependen de variables que `docs::parse` ya no define
+## 22. [x] Seis scripts dependen de variables que `docs::parse` ya no define
 
 **Dónde**: `scripts/filesystem/ddd` (`$path`), `scripts/git/git-co`
 (`$thing`), `scripts/github/top_stargazers` (`$repo`),
@@ -1306,6 +1306,31 @@ La tarea 21.3 lo tomó por un falso positivo de ShellCheck y añadió
    cambios pequeños y explícitos.
 2. Reimplementar en `docs::parse` el parseo de `Usage:` que hacía
    `docpars` — más código genérico y frágil para seis scripts.
+
+**Resuelto** (sesión 2026-12-19, opción 1): cada script lee sus argumentos
+posicionales tras `docs::parse "$@"` (que sigue gestionando `--help`/
+`--version` antes), con `die "Usage: …"` si faltan o sobran. Quitadas las 7
+directivas `SC2154` del 21.3 (0 restantes). Detalles:
+- `ddd`: exige exactamente `hexagonal <path>`.
+- `optimize`: bucle `case` sobre los argumentos; `-t`/`--thumb` en
+  cualquier posición, error con opciones desconocidas o dos ficheros.
+- `truncate_database` (destructivo, el nombre se interpola en SQL): solo
+  acepta identificadores `^[A-Za-z0-9_]+$`; además `read` → `read -r`.
+- `qr`: `contents="$*"`, así `qr hola mundo` funciona sin comillas.
+- Verificado: `bash -n`, 0 `SC2154`; `--help` en los seis sale con 0 sin
+  llamar a ningún comando externo (seguro para el preview de `dot`); uso
+  normal, sin argumentos y con argumentos de más en los seis, con comandos
+  espiados (`jpegoptim`, `mysql`, `curl`, `python2`, `csvsort`) y `git-co`
+  con git real en un repo desechable (cambia de rama correctamente).
+  Probado también que `truncate_database "shop'; DROP DATABASE x; --"` se
+  rechaza sin llamar a `mysql`.
+
+**Pendiente aparte**: `top_stargazers` depende de
+`scripts/github/utils/repo_stargazers.py`, que es **Python 2**
+(`#!/usr/bin/python2.7`, `urllib2`, `print` sin paréntesis), y de
+`csvsort` (csvkit); ninguno está instalado en este Mac (macOS ya no trae
+Python 2). El script de bash ya es correcto, pero no puede funcionar hasta
+portar el `.py` a Python 3 o borrarlo.
 
 ---
 

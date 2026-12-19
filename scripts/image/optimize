@@ -17,11 +17,23 @@ source "$DOTFILES/scripts/core/_main.sh"
 
 docs::parse "$@"
 
-# shellcheck disable=SC2154 # $filename is set by docs::parse from the ##? Usage line
+filename=""
+thumb=false
+for arg in "$@"; do
+  case "$arg" in
+  -t | --thumb) thumb=true ;;
+  -*) die "Unknown option: $arg" ;;
+  *)
+    [[ -z $filename ]] || die "Usage: optimize <filename> [--thumb]"
+    filename="$arg"
+    ;;
+  esac
+done
+[[ -n $filename ]] || die "Usage: optimize <filename> [--thumb]"
+
 original_filename=$(echo "$filename" | sed 's/\(.*\)\./\1.original./')
 extra_options=()
 
-# shellcheck disable=SC2154 # $thumb is set by docs::parse from the ##? Usage line
 if $thumb; then
   extra_options+=(--size=250)
 fi
